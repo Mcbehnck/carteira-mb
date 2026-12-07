@@ -733,6 +733,10 @@ const VIEWS = {
     const byCat = expenseByCat(ui.month);
     const rows = [...byCat.entries()].map(([id, v]) => ({ cat: catById(id) || fallbackCat, id, v })).sort((a, b) => b.v - a.v);
     const max = rows.length ? rows[0].v : 0;
+    const incMap = new Map();
+    for (const t of txs) if (t.type === 'income' && !t.pending) incMap.set(t.categoryId, (incMap.get(t.categoryId) || 0) + t.amount);
+    const inc = [...incMap.entries()].map(([id, v]) => ({ cat: catById(id) || fallbackCat, id, v })).sort((a, b) => b.v - a.v);
+    const incTot = inc.reduce((a, r) => a + r.v, 0), incMax = inc.length ? inc[0].v : 0;
     const pend = db.txs.filter(t => t.pending).sort((a, b) => a.date.localeCompare(b.date));
     const backupDue = db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `
@@ -750,6 +754,14 @@ const VIEWS = {
         <h2>Gastos por categoria</h2>
         <div class="bars" role="list">${rows.map(r => `
 ${catBar(r, s, max)}`).join('')}</div>
+      </div>` : ''}
+      ${inc.length ? `<div class="card">
+        <h2>Receitas por categoria</h2>
+        <div class="bars" role="list">${inc.map(r => `
+          <button class="bar-row" role="listitem" data-icat="${esc(r.id)}" aria-label="${esc(r.cat.name)}: ${money(r.v)}, ${Math.round(r.v / incTot * 100)}% das receitas">
+            <div class="bar-top"><span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(r.cat.name)}</span></span><span class="v num">${money(r.v)}<small>${Math.round(r.v / incTot * 100)}%</small></span></div>
+            <div class="track"><div class="fill" style="width:${(r.v / incMax * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
+          </button>`).join('')}</div>
       </div>` : ''}`;
   },
 
@@ -1016,6 +1028,10 @@ const BIND = {
   resumo(el) {
     $$('[data-cat]', el).forEach(b => b.onclick = () => {
       Object.assign(ui, { tab: 'lista', fCat: b.dataset.cat, fType: 'expense', fPeriod: 'month', q: '' });
+      render(); toTop();
+    });
+    $$('[data-icat]', el).forEach(b => b.onclick = () => {
+      Object.assign(ui, { tab: 'lista', fCat: b.dataset.icat, fType: 'income', fPeriod: 'month', q: '' });
       render(); toTop();
     });
     const gb = $('#goBackup', el);
