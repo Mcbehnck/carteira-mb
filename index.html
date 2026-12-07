@@ -318,16 +318,16 @@
   .cat-btn.on .ico { background: var(--cc) !important; color: #fff !important; }
   /* Novo lançamento */
   [hidden] { display: none !important; }
-  .tx-sheet .sheet-h .hb { width: 40px; height: 40px; display: grid; place-items: center; color: var(--text-2); border-radius: 10px; }
-  .tx-sheet .sheet-h .hb svg { width: 22px; height: 22px; }
-  .tx-sheet .sheet-h .hb:active { background: var(--card-2); }
-  .tx-sheet .sheet-h h3 { text-transform: uppercase; letter-spacing: .06em; font-size: 16px; font-weight: 700; }
+  .fsheet .sheet-h .hb { width: 40px; height: 40px; display: grid; place-items: center; color: var(--text-2); border-radius: 10px; }
+  .fsheet .sheet-h .hb svg { width: 22px; height: 22px; }
+  .fsheet .sheet-h .hb:active { background: var(--card-2); }
+  .fsheet .sheet-h h3 { text-transform: uppercase; letter-spacing: .06em; font-size: 16px; font-weight: 700; }
   .type-seg button.on.t-expense { background: var(--out); color: #fff; }
   .type-seg button.on.t-income { background: var(--in); color: #fff; }
   .amount-box.t-expense input, .amount-box.t-expense span { color: var(--out); }
   .amount-box.t-income input, .amount-box.t-income span { color: var(--in); }
-  .tx-sheet .amount-box span { opacity: .7; }
-  .tx-sheet .cat-grid { margin: 4px 0 14px; row-gap: 4px; }
+  .fsheet .amount-box span { opacity: .7; }
+  .fsheet .cat-grid { margin: 4px 0 14px; row-gap: 4px; }
   .date-seg { margin-bottom: 8px; }
   .date-seg button, .date-seg label { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 4px; border-radius: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; }
   .date-seg label.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -338,8 +338,15 @@
   .opt-row .v { margin-left: auto; color: var(--text-2); }
   .opt-row .chev { width: 14px; height: 14px; transition: transform .15s; }
   .opt-row.open .chev { transform: rotate(90deg); }
-  .tx-sheet .rep-seg { margin-top: 6px; }
-  .tx-sheet .save-btn { margin-top: 16px; min-height: 50px; font-size: 17px; }
+  .fsheet .rep-seg { margin-top: 6px; }
+  .fsheet .save-btn { margin-top: 16px; min-height: 50px; font-size: 17px; }
+  /* Linha de data: o campo de data fica invisível por cima e abre o calendário do iPhone */
+  .date-row { position: relative; margin-top: 8px; }
+  .date-row input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; }
+  .fsheet .note-in { margin-top: 8px; }
+  .fsheet .sub-btns { margin-top: 8px; }
+  .fsheet .hint { text-align: center; margin: -2px 0 6px; }
+  .fsheet .sec { margin: 14px 0 0; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
   .icon-grid button { height: 40px; border-radius: 10px; border: 2px solid transparent; color: var(--text-2); display: grid; place-items: center; }
@@ -1304,6 +1311,16 @@ function amountField(inp) {
   if (inp.value) inp.value = centsToInput(parseAmount(inp.value));
   autoWidth(inp);
 }
+// Padrão dos painéis (base: Novo lançamento): título em maiúsculas no meio, botão de ícone opcional
+// à direita, sem Cancelar/Salvar no topo (puxar para baixo fecha) e botão grande de salvar embaixo.
+const hbSpacer = '<span class="hb"></span>';
+const sheetHead = (title, right = hbSpacer, id = '') => `<div class="sheet-h">${hbSpacer}<h3 ${id ? `id="${id}"` : ''}>${title}</h3>${right}</div>`;
+const typeSegHtml = id => `<div class="seg type-seg" id="${id}"><button data-type="expense" class="t-expense">Gasto</button><button data-type="income" class="t-income">Receita</button></div>`;
+const catGridHtml = (type, catId) => db.cats.filter(c => c.type === type).map(c => `
+  <button class="cat-btn ${c.id === catId ? 'on' : ''}" data-c="${c.id}" style="--cc:${colorVar(c.color)}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')
+  || '<p class="muted small">Crie uma categoria em Ajustes.</p>';
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+const dateLabel = v => { const [y, m, d] = v.split('-').map(Number); return `${d} ${MONTHS_SHORT[m - 1]}` + (y !== new Date().getFullYear() ? ` ${y}` : ''); };
 let sheetStack = 0;
 function openSheet(html, mount, onClose) {
   const ov = document.createElement('div');
@@ -1315,6 +1332,7 @@ function openSheet(html, mount, onClose) {
   document.body.style.overflow = 'hidden';
   requestAnimationFrame(() => ov.classList.add('show'));
   const sheet = $('.sheet', ov);
+  sheet.classList.add('fsheet');
   let closed = false;
   const close = () => {
     if (closed) return;
@@ -1413,14 +1431,11 @@ function openFilterSheet() {
     if (t) t.onchange = () => { ui.fTo = t.value; render(); };
   };
   openSheet(`
-    <div class="sheet-h"><h3>Filtros</h3></div>
+    ${sheetHead('Filtros', `<button class="hb" id="fReset" aria-label="Limpar filtros">${svgIcon('broom')}</button>`)}
     <div id="fBody"></div>
-    <div class="btns">
-      <button class="btn" id="fReset">Limpar</button>
-      <button class="btn primary" data-close>Pronto</button>
-    </div>`, sheet => {
+    <button class="btn primary block save-btn" data-close>Pronto</button>`, sheet => {
     draw(sheet);
-    $('#fReset', sheet).onclick = () => { clearFilters(); render(); draw(sheet); };
+    $('#fReset', sheet).onclick = () => { clearFilters(); render(); draw(sheet); toast('Filtros limpos'); };
   });
 }
 
@@ -1462,8 +1477,8 @@ function confirmSheet(title, text, okLabel, danger) {
     let done = false;
     const finish = v => { if (!done) { done = true; resolve(v); } };
     openSheet(`
-      <div class="sheet-h"><h3>${esc(title)}</h3></div>
-      <p class="muted" style="margin:0 0 16px">${esc(text)}</p>
+      ${sheetHead(esc(title))}
+      <p class="muted" style="margin:0 0 16px;text-align:center">${esc(text)}</p>
       <div class="btns">
         <button class="btn" data-close>Cancelar</button>
         <button class="btn ${danger ? 'danger' : 'primary'}" id="cOk">${esc(okLabel)}</button>
@@ -1494,15 +1509,8 @@ function openTxSheet(tx) {
   let freq = dr ? dr.freq : 'none';
 
   openSheet(`
-    <div class="sheet-h">
-      <span class="hb"></span>
-      <h3 id="txTitle"></h3>
-      ${editing ? '<span class="hb"></span>' : `<button class="hb" id="txClear" aria-label="Limpar">${svgIcon('broom')}</button>`}
-    </div>
-    <div class="seg type-seg" id="txType">
-      <button data-type="expense">Gasto</button>
-      <button data-type="income">Receita</button>
-    </div>
+    ${sheetHead('', editing ? hbSpacer : `<button class="hb" id="txClear" aria-label="Limpar">${svgIcon('broom')}</button>`, 'txTitle')}
+    ${typeSegHtml('txType')}
     <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="Valor"></div>
     <div class="cat-grid" id="txCats"></div>
     <div class="seg date-seg" id="txDateSeg">
@@ -1512,25 +1520,20 @@ function openTxSheet(tx) {
     </div>
     <input type="text" id="txNote" placeholder="Nota (opcional)" value="${esc(tx ? tx.note : dr ? dr.note : '')}" maxlength="120">
     ${rec ? `<button class="row" id="txRec" style="padding:12px 4px 0"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? ' · pausado' : ''}</span><span class="link" style="font-size:14px">Gerenciar</span></button>`
-      : `<button class="opt-row" id="txRepRow">${svgIcon('repeat')}<span>Repetir</span><span class="v" id="txRepV"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+      : `<button class="opt-row" id="txRepRow">${svgIcon('repeat')}<span>Repetir</span><span class="v" id="txRepV"></span>${CHEV}</button>
          <div class="seg rep-seg" id="txRep" hidden>${FREQS.map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div>`}
     <button class="btn primary block save-btn" id="txSave2">${tx && tx.pending ? 'Confirmar' : 'Salvar'}</button>
     ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? 'Pular este' : 'Excluir lançamento'}</button>` : ''}
   `, (sheet, close) => {
-    sheet.classList.add('tx-sheet');
-    const amt = $('#txAmount', sheet);
+        const amt = $('#txAmount', sheet);
     amountField(amt);
     const paintType = () => {
-      $$('#txType button', sheet).forEach(b => { b.classList.toggle('on', b.dataset.type === type); b.classList.add('t-' + b.dataset.type); });
+      $$('#txType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
       $('#txAmtBox', sheet).className = 'amount-box t-' + type;
       $('#txTitle', sheet).textContent = tx && tx.pending ? 'Previsto'
         : editing ? (type === 'expense' ? 'Editar gasto' : 'Editar receita')
         : (type === 'expense' ? 'Novo gasto' : 'Nova receita');
-      const cats = db.cats.filter(c => c.type === type);
-      $('#txCats', sheet).innerHTML = cats.map(c => `
-        <button class="cat-btn ${c.id === catId ? 'on' : ''}" data-c="${c.id}" style="--cc:${colorVar(c.color)}">
-          ${catIco(c)}<span class="nm">${esc(c.name)}</span>
-        </button>`).join('') || '<p class="muted small">Crie uma categoria em Ajustes.</p>';
+      $('#txCats', sheet).innerHTML = catGridHtml(type, catId);
       $$('[data-c]', sheet).forEach(b => b.onclick = () => { catId = b.dataset.c; paintType(); });
     };
     $$('#txType button', sheet).forEach(b => b.onclick = () => {
@@ -1548,8 +1551,7 @@ function openTxSheet(tx) {
       $$('#txDateSeg button', sheet).forEach(b => b.classList.toggle('on', b.dataset.d === k));
       const lab = $('#txDateOther', sheet);
       lab.classList.toggle('on', !k);
-      const [y, m, d] = v.split('-').map(Number);
-      $('span', lab).textContent = k ? 'Outra data' : `${d} ${MONTHS_SHORT[m - 1]}` + (y !== new Date().getFullYear() ? ` ${y}` : '');
+      $('span', lab).textContent = k ? 'Outra data' : dateLabel(v);
     };
     $$('#txDateSeg button', sheet).forEach(b => b.onclick = () => { dIn.value = daysAgo(+b.dataset.d); paintDate(); });
     dIn.addEventListener('change', paintDate);
@@ -1625,30 +1627,24 @@ function openRecSheet(rec) {
   if (!catId || !catById(catId)) { const c = db.cats.find(c => c.type === type); catId = c ? c.id : null; }
   const next = rec ? (rec.paused ? todayStr() : recNext(rec)) : todayStr();
   openSheet(`
-    <div class="sheet-h">
-      <button class="link" data-close>Cancelar</button>
-      <h3>${editing ? 'Recorrente' : 'Nova recorrente'}</h3>
-      <button class="link" id="rSave">Salvar</button>
-    </div>
-    <div class="seg" id="rType"><button data-type="expense">Gasto</button><button data-type="income">Receita</button></div>
-    <div class="amount-box"><span>R$</span><input id="rAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${rec ? centsToInput(rec.amount) : ''}" aria-label="Valor"></div>
-    <div class="field"><label>Categoria</label><div class="cat-grid" id="rCats"></div></div>
-    <div class="field"><label>Repetir</label><div class="seg rep-seg" id="rFreq">${FREQS.slice(1).map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div></div>
-    <div class="two field">
-      <div><label class="muted small" style="display:block;margin:0 0 6px 4px">${rec && rec.paused ? 'Retomar em' : 'Próximo'}</label><input type="date" id="rDate" value="${next}"></div>
-      <div><label class="muted small" style="display:block;margin:0 0 6px 4px">Nota</label><input type="text" id="rNote" placeholder="Ex.: Netflix" value="${esc(rec ? rec.note : '')}" maxlength="120"></div>
-    </div>
-    ${editing ? `<p class="muted small" style="margin:0 4px 12px">Mudanças valem dos próximos em diante. Os que já entraram ficam como estão.</p>
-      <div class="btns"><button class="btn" id="rPause">${rec.paused ? 'Retomar' : 'Pausar'}</button><button class="btn danger" id="rDel">Excluir</button></div>` : ''}
+    ${sheetHead('', hbSpacer, 'rTitle')}
+    ${typeSegHtml('rType')}
+    <div class="amount-box" id="rAmtBox"><span>R$</span><input id="rAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${rec ? centsToInput(rec.amount) : ''}" aria-label="Valor"></div>
+    <div class="cat-grid" id="rCats"></div>
+    <div class="seg rep-seg" id="rFreq">${FREQS.slice(1).map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div>
+    <label class="opt-row date-row">${svgIcon('calendar')}<span>${rec && rec.paused ? 'Retomar em' : 'Próximo'}</span><span class="v" id="rDateV"></span>${CHEV}<input type="date" id="rDate" value="${next}" aria-label="Data do próximo"></label>
+    <input type="text" id="rNote" class="note-in" placeholder="Nota (ex.: Netflix)" value="${esc(rec ? rec.note : '')}" maxlength="120">
+    <button class="btn primary block save-btn" id="rSave">Salvar</button>
+    ${editing ? `<div class="btns sub-btns"><button class="btn" id="rPause">${rec.paused ? 'Retomar' : 'Pausar'}</button><button class="btn danger" id="rDel">Excluir</button></div>` : ''}
   `, (sheet, close) => {
     const amt = $('#rAmount', sheet);
     amountField(amt);
     const paint = () => {
       $$('#rType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
       $$('#rFreq button', sheet).forEach(b => b.classList.toggle('on', b.dataset.freq === freq));
-      $('#rCats', sheet).innerHTML = db.cats.filter(c => c.type === type).map(c => `
-        <button class="cat-btn ${c.id === catId ? 'on' : ''}" data-c="${c.id}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')
-        || '<p class="muted small">Crie uma categoria em Ajustes.</p>';
+      $('#rAmtBox', sheet).className = 'amount-box t-' + type;
+      $('#rTitle', sheet).textContent = editing ? 'Recorrente' : (type === 'expense' ? 'Novo gasto fixo' : 'Nova receita fixa');
+      $('#rCats', sheet).innerHTML = catGridHtml(type, catId);
       $$('[data-c]', sheet).forEach(b => b.onclick = () => { catId = b.dataset.c; paint(); });
     };
     $$('#rType button', sheet).forEach(b => b.onclick = () => {
@@ -1657,6 +1653,11 @@ function openRecSheet(rec) {
     });
     $$('#rFreq button', sheet).forEach(b => b.onclick = () => { freq = b.dataset.freq; paint(); });
     paint();
+    const dIn = $('#rDate', sheet);
+    const paintDate = () => { if (!dIn.value) dIn.value = todayStr(); $('#rDateV', sheet).textContent = dateLabel(dIn.value); };
+    dIn.addEventListener('change', paintDate);
+    dIn.addEventListener('input', paintDate);
+    paintDate();
     if (!editing) setTimeout(() => amt.focus(), 260);
 
     const doSave = (pausedState) => {
@@ -1673,6 +1674,7 @@ function openRecSheet(rec) {
       toast(r.paused ? 'Recorrente pausado' : made ? `Recorrente salvo · ${made} para confirmar` : 'Recorrente salvo');
     };
     $('#rSave', sheet).onclick = () => doSave(rec && rec.paused);
+    $('#rNote', sheet).addEventListener('keydown', e => { if (e.key === 'Enter') doSave(rec && rec.paused); });
     const pb = $('#rPause', sheet);
     if (pb) pb.onclick = () => {
       if (rec.paused) {                                     // retoma a partir da data escolhida, sem lançar o tempo parado
@@ -1682,10 +1684,11 @@ function openRecSheet(rec) {
       }
     };
     const del = $('#rDel', sheet);
-    if (del) del.onclick = async () => {
-      if (!await confirmSheet('Excluir recorrente?', 'Ele para de lançar. Os lançamentos que já entraram ficam na lista.', 'Excluir', true)) return;
-      db.recs = db.recs.filter(x => x !== rec);
-      save(); close(); render(); toast('Recorrente excluído');
+    if (del) del.onclick = () => {                         // igual ao lançamento: exclui direto, com Desfazer
+      const idx = db.recs.indexOf(rec);
+      if (idx < 0) return;
+      db.recs.splice(idx, 1); save(); close(); render();
+      toast('Recorrente excluído', 'Desfazer', () => { db.recs.splice(idx, 0, rec); save(); render(); });
     };
   });
 }
@@ -1695,14 +1698,12 @@ function openBudgetSheet(cat) {
   if (!cat) return;
   const spent = expenseByCat(ui.month).get(cat.id) || 0;
   openSheet(`
-    <div class="sheet-h">
-      <button class="link" data-close>Cancelar</button>
-      <h3>${esc(cat.name)}</h3>
-      <button class="link" id="bSave">Salvar</button>
-    </div>
-    <p class="muted small" style="margin:0 4px 6px">Limite por mês. Gasto em ${monthLabel(ui.month)}: <b class="num">${money(spent)}</b></p>
+    ${sheetHead(esc(cat.name))}
+    <div style="display:flex;justify-content:center;margin:2px 0 4px">${catIco(cat).replace('class="ico"', 'class="ico big-ico"')}</div>
     <div class="amount-box"><span>R$</span><input id="bAmount" inputmode="numeric" placeholder="0,00" value="${cat.budget ? centsToInput(cat.budget) : ''}" aria-label="Limite mensal"></div>
-    ${cat.budget ? `<button class="btn danger block" id="bClear">Remover limite</button>` : ''}
+    <p class="muted small hint">Limite por mês · gasto em ${monthLabel(ui.month)}: <span class="num">${money(spent)}</span></p>
+    <button class="btn primary block save-btn" id="bSave">Salvar</button>
+    ${cat.budget ? `<button class="btn danger block sub-btns" id="bClear">Remover limite</button>` : ''}
   `, (sheet, close) => {
     const inp = $('#bAmount', sheet);
     amountField(inp);
@@ -1721,21 +1722,15 @@ function openCatSheet(cat, newType) {
   const draft = cat ? { ...cat } : { name: '', icon: newType === 'income' ? 'cash' : 'tag', color: 'blue', type: newType || 'expense', budget: 0 };
   const used = editing ? db.txs.filter(t => t.categoryId === cat.id).length + db.recs.filter(r => r.categoryId === cat.id).length : 0;
   openSheet(`
-    <div class="sheet-h">
-      <button class="link" data-close>Cancelar</button>
-      <h3>${editing ? 'Editar categoria' : 'Nova categoria'}</h3>
-      <button class="link" id="cSave">Salvar</button>
-    </div>
-    <div style="display:flex;justify-content:center;margin:4px 0 14px"><span class="ico big-ico" id="cPrev"></span></div>
-    <div class="field"><label>Nome</label><input type="text" id="cName" value="${esc(draft.name)}" maxlength="30" placeholder="Ex.: Academia"></div>
-    <div class="field"><label>Tipo</label><div class="seg" id="cType">
-      <button data-type="expense">Gasto</button><button data-type="income">Receita</button></div></div>
-    <div class="field"><label>Cor</label><div class="color-grid" id="cColors">
-      ${COLORS.map(c => `<button data-color="${c}" style="background:${colorVar(c)}" aria-label="${c}"></button>`).join('')}</div></div>
-    <div class="field"><label>Ícone</label>
-      <div class="icon-grid" id="cIcons">${PICK_ICONS.map(k => `<button data-icon="${k}" aria-label="${k}">${svgIcon(k)}</button>`).join('')}</div>
-    </div>
-    ${editing ? `<button class="btn danger block" id="cDel">Excluir categoria</button>
+    ${sheetHead(editing ? 'Editar categoria' : 'Nova categoria')}
+    ${typeSegHtml('cType')}
+    <div style="display:flex;justify-content:center;margin:14px 0 12px"><span class="ico big-ico" id="cPrev"></span></div>
+    <input type="text" id="cName" value="${esc(draft.name)}" maxlength="30" placeholder="Nome da categoria" style="text-align:center">
+    <div class="color-grid sec" id="cColors">
+      ${COLORS.map(c => `<button data-color="${c}" style="background:${colorVar(c)}" aria-label="${c}"></button>`).join('')}</div>
+    <div class="icon-grid sec" id="cIcons">${PICK_ICONS.map(k => `<button data-icon="${k}" aria-label="${k}">${svgIcon(k)}</button>`).join('')}</div>
+    <button class="btn primary block save-btn" id="cSave">Salvar</button>
+    ${editing ? `<button class="btn danger block sub-btns" id="cDel">Excluir categoria</button>
       ${used ? `<p class="muted small" style="margin:8px 4px 0">${used} lançamento${used > 1 ? 's usam' : ' usa'} esta categoria. Ao excluir, ${used > 1 ? 'eles vão' : 'ele vai'} para outra categoria do mesmo tipo.</p>` : ''}` : ''}
   `, (sheet, close) => {
     const paint = () => {
@@ -1752,6 +1747,7 @@ function openCatSheet(cat, newType) {
     });
     $$('#cColors button', sheet).forEach(b => b.onclick = () => { draft.color = b.dataset.color; paint(); });
     $$('#cIcons button', sheet).forEach(b => b.onclick = () => { draft.icon = b.dataset.icon; paint(); });
+    $('#cName', sheet).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
     $('#cSave', sheet).onclick = () => {
       draft.name = $('#cName', sheet).value.trim();
       if (!draft.name) { toast('Dê um nome à categoria'); $('#cName', sheet).focus(); return; }
