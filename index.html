@@ -195,7 +195,16 @@
   .day .dt { font-weight: 500; }
   .tx-list { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
   .tx { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; text-align: left; }
-  .tx + .tx { border-top: 1px solid var(--line); }
+  .tx + .tx, .sw + .sw { border-top: 1px solid var(--line); }
+  /* Arrastar para a esquerda mostra a lixeira */
+  .sw { position: relative; overflow: hidden; }
+  .sw.act { background: var(--crit); }
+  .sw:not(.act) .sw-del { visibility: hidden; }
+  .sw-del { position: absolute; top: 0; right: 0; bottom: 0; width: 80px; display: grid; place-items: center; color: #fff; }
+  .sw-del svg { width: 24px; height: 24px; }
+  .sw-fg { position: relative; background: var(--card); touch-action: pan-y; }
+  .sw-fg.anim { transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+  .sw.gone { transition: height .2s ease, opacity .2s ease; opacity: 0; }
   .tx:active { background: var(--card-2); }
   .ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
   .ico svg { width: 20px; height: 20px; }
@@ -416,6 +425,7 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   filter: '<path d="M3 6h18M6 12h12M10 18h4"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
   repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
 };
@@ -775,12 +785,73 @@ function listResults() {
       const out = sums(ts).exp;
       return `
       <div class="day"><span>${dayLabel(d)}</span>${out ? `<span class="dt num">−${money(out)}</span>` : ''}</div>`
-      + `<div class="tx-list">${ts.map(txRow).join('')}</div>`;
+      + `<div class="tx-list">${ts.map(t => `<div class="sw" data-sw="${t.id}"><button class="sw-del" aria-label="Excluir">${svgIcon('trash')}</button><div class="sw-fg">${txRow(t)}</div></div>`).join('')}</div>`;
     }).join('')}`;
 }
 function bindResults(el) {
   $$('[data-tx]', el).forEach(b => b.onclick = () => openTxSheet(db.txs.find(x => x.id === b.dataset.tx)));
   $$('[data-cfm]', el).forEach(b => b.onclick = () => confirmTx(db.txs.find(x => x.id === b.dataset.cfm)));
+  $$('.sw', el).forEach(bindSwipe);
+}
+
+// Arrastar da direita para a esquerda: abre a lixeira; arrastando até o fim, exclui direto
+const SW_OPEN = 80;
+let swOpen = null, lastDrag = 0;
+function closeSwipe(except) {
+  if (swOpen && swOpen !== except) { const r = swOpen, fg = $('.sw-fg', r); fg.classList.add('anim'); fg.style.transform = ''; swOpen = null; setTimeout(() => { if (swOpen !== r) r.classList.remove('act'); }, 250); }
+}
+function deleteTx(id, row) {
+  const idx = db.txs.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const tx = db.txs[idx];
+  const finish = () => {
+    db.txs.splice(idx, 1); save(); swOpen = null; render();
+    toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
+  };
+  if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+  const fg = $('.sw-fg', row);
+  fg.classList.add('anim'); fg.style.transform = 'translateX(-100%)';
+  row.style.height = row.offsetHeight + 'px';
+  setTimeout(() => { row.classList.add('gone'); row.style.height = '0px'; }, 180);
+  setTimeout(finish, 400);
+}
+function bindSwipe(row) {
+  const fg = $('.sw-fg', row);
+  const id = row.dataset.sw;
+  let x0 = 0, y0 = 0, base = 0, dx = 0, mode = '', pid = null;
+  $('.sw-del', row).onclick = () => deleteTx(id, row);
+  fg.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    closeSwipe(row);
+    x0 = e.clientX; y0 = e.clientY; base = swOpen === row ? -SW_OPEN : 0; dx = base; mode = ''; pid = e.pointerId;
+    fg.classList.remove('anim');
+  });
+  fg.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!mode) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      mode = Math.abs(mx) > Math.abs(my) ? 'h' : 'v';
+      if (mode === 'h') { row.classList.add('act'); try { fg.setPointerCapture(pid); } catch (err) {} }
+    }
+    if (mode !== 'h') return;
+    dx = Math.min(0, base + mx);
+    fg.style.transform = `translateX(${dx}px)`;
+  });
+  const end = e => {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    if (mode !== 'h') return;
+    // Evita abrir o lançamento ao soltar o dedo depois de arrastar
+    lastDrag = Date.now();
+    fg.classList.add('anim');
+    if (-dx > row.offsetWidth * 0.55) return deleteTx(id, row);
+    if (-dx > SW_OPEN / 2) { fg.style.transform = `translateX(${-SW_OPEN}px)`; swOpen = row; }
+    else { fg.style.transform = ''; if (swOpen === row) swOpen = null; setTimeout(() => { if (swOpen !== row) row.classList.remove('act'); }, 250); }
+  };
+  fg.addEventListener('pointerup', end);
+  fg.addEventListener('pointercancel', end);
+  fg.addEventListener('click', e => { if (Date.now() - lastDrag < 400) { e.stopPropagation(); e.preventDefault(); return; } if (swOpen === row) { e.stopPropagation(); e.preventDefault(); closeSwipe(); } }, { capture: true });
 }
 function confirmTx(t) {
   if (!t) return;
