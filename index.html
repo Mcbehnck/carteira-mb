@@ -160,6 +160,7 @@
   .ring .rt { stroke: var(--card-2); }
   .ring .rf { stroke: currentColor; stroke-linecap: round; }
   .ring b { font-size: 11px; font-weight: 700; color: var(--text); }
+  .ring.inf b { font-size: 17px; font-weight: 500; color: var(--text-2); line-height: 1; }
 
   /* Lista */
   .search { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -650,23 +651,18 @@ function catBar(r, s, max) {
   const lp = has ? r.v / r.cat.budget : 0;
   const lc = limColor(r) || 'var(--in)';
   const name = `<span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(r.cat.name)}</span></span>`;
-  const aria = `${esc(r.cat.name)}: ${money(r.v)}, ${share}% dos gastos${has ? `, ${Math.round(lp * 100)}% do limite` : ''}`;
-  if (has) {
-    const R = 15, C = 2 * Math.PI * R, f = Math.min(1, lp);
-    return `<button class="bar-row ring-row" role="listitem" data-cat="${esc(r.id)}" aria-label="${aria}">
-      <div class="mid">
-        <div class="bar-top">${name}<span class="v num">${money(r.v)}<small>${share}%</small></span></div>
-        <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
-      </div>
-      <span class="ring" style="color:${lc}">
-        <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="${R}" class="rt"/><circle cx="18" cy="18" r="${R}" class="rf" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg>
-        <b class="num">${Math.round(lp * 100)}</b>
-      </span>
-    </button>`;
-  }
-  return `<button class="bar-row" role="listitem" data-cat="${esc(r.id)}" aria-label="${aria}">
-    <div class="bar-top">${name}<span class="v num">${money(r.v)}<small>${share}%</small></span></div>
-    <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
+  const aria = `${esc(r.cat.name)}: ${money(r.v)}, ${share}% dos gastos, ${has ? `${Math.round(lp * 100)}% do limite` : 'sem limite'}`;
+  // Anel sempre presente: com limite mostra a % usada; sem limite fica vazio com o símbolo de infinito
+  const R = 15, C = 2 * Math.PI * R, f = Math.min(1, lp);
+  return `<button class="bar-row ring-row" role="listitem" data-cat="${esc(r.id)}" aria-label="${aria}">
+    <div class="mid">
+      <div class="bar-top">${name}<span class="v num">${money(r.v)}<small>${share}%</small></span></div>
+      <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
+    </div>
+    <span class="ring ${has ? '' : 'inf'}" style="color:${lc}">
+      <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="${R}" class="rt"/>${has ? `<circle cx="18" cy="18" r="${R}" class="rf" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>
+      <b class="num">${has ? Math.round(lp * 100) : '∞'}</b>
+    </span>
   </button>`;
 }
 
