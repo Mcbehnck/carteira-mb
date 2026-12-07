@@ -96,6 +96,7 @@
   .months .arr:active, .months .cur:active { background: var(--card-2); }
   .months .arr svg { width: 22px; height: 22px; }
   .months .cur { height: 44px; min-width: 170px; padding: 0 16px; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 16px; font-weight: 600; line-height: 44px; text-align: center; white-space: nowrap; }
+  .months .cur, .mgrid button { text-transform: capitalize; }
   .months .cur .y { color: var(--text-2); font-weight: 500; }
   .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .mgrid button { height: 52px; border-radius: 12px; background: var(--card); font-size: 16px; font-weight: 500; }
@@ -456,7 +457,6 @@ const VIEWS = {
             <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${limColor(r) || colorVar(r.cat.color)}"></div></div>
             ${r.cat.budget > 0 ? `<div class="lim-txt num ${r.v > r.cat.budget ? 'crit' : limColor(r) ? 'warn' : ''}">${r.v > r.cat.budget ? `passou ${money(r.v - r.cat.budget)} do limite de ${money(r.cat.budget)}` : `${Math.round(r.v / r.cat.budget * 100)}% do limite de ${money(r.cat.budget)}`}</div>` : ''}
           </button>`).join('')}</div>
-          <p class="muted small" style="margin:10px 0 0">Toque numa categoria para ver os lançamentos.</p>
       </div>` : ''}`;
   },
 
