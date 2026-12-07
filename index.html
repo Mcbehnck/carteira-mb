@@ -259,6 +259,10 @@
   .btn.block { width: 100%; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .link { color: var(--accent); font-weight: 600; font-size: 15px; }
+  .acct { display: flex; align-items: center; gap: 12px; }
+  .acct .mid { flex: 1; min-width: 0; }
+  .acct-mail { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct .link { padding: 8px 0 8px 8px; }
   .card-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .card-h h2 { margin: 0; }
   .add-ico { width: 32px; height: 32px; margin: -6px -6px -6px 0; display: grid; place-items: center; color: var(--accent); }
@@ -471,6 +475,7 @@ const ICONS = {
   moon: '<path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6z"/>',
   contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>',
   add: '<path d="M12 5v14M5 12h14"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
 const PICK_ICONS = ['cart','utensils','coffee','car','fuel','bus','home','bulb','droplet','phone','wifi','receipt','pill','heart','dumbbell','scissors','ticket','film','gamepad','plane','sun','bag','shirt','gift','book','cap','paw','wrench','card','bank','box','tag','cash','wallet','briefcase','trend','coins','plus'];
@@ -541,6 +546,172 @@ function parseAmount(str) {
 const centsToInput = c => { const s = String(Math.max(0, Math.round(c || 0))).padStart(3, '0'); return s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s.slice(-2); };
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+/* ---------- Google Drive ---------- */
+// Login pelo navegador (OAuth com redirecionamento) e um arquivo na pasta oculta do app no Drive (drive.appdata).
+// O Client ID é público; a proteção vem da origem e do endereço de retorno cadastrados no Google Cloud.
+const GOOGLE_CLIENT_ID = '';
+const G_SCOPE = 'https://www.googleapis.com/auth/drive.appdata openid email';
+const G_FILE = 'financias.json';
+const SYNC_KEY = 'fin:sync';
+const G_REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
+// gs: { email, token, exp, fileId, remoteMod, dirty, at, needLogin, lastSilent, oauthState }
+let gs = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
+let gTimer, gBusy = false, gAgain = false, gRev = 0, gSkipConflict = false;
+const gsSave = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(gs)); } catch (e) {} };
+const gLinked = () => !!gs.email;
+const gTokenOk = () => !!gs.token && gs.exp > Date.now() + 60e3;
+const hasData = d => d.txs.length > 0 || d.recs.length > 0;
+
+function gAuth(silent) {
+  if (!GOOGLE_CLIENT_ID) { toast('Login do Google ainda não configurado'); return; }
+  if (!navigator.onLine) { toast('Sem internet'); return; }
+  gs.oauthState = uid();
+  if (silent) gs.lastSilent = Date.now();
+  gsSave();
+  const p = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: G_REDIRECT, response_type: 'token', scope: G_SCOPE, include_granted_scopes: 'true', state: gs.oauthState });
+  if (gs.email) p.set('login_hint', gs.email);
+  if (silent) p.set('prompt', 'none');
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p);
+}
+
+// Volta do Google: o token chega no endereço depois do #
+function gHandleReturn() {
+  if (!/[#&]state=/.test(location.hash)) return null;
+  const h = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!gs.oauthState || h.get('state') !== gs.oauthState) return null;
+  delete gs.oauthState;
+  if (h.get('access_token')) {
+    gs.token = h.get('access_token');
+    gs.exp = Date.now() + (Number(h.get('expires_in')) || 3600) * 1000;
+    gs.needLogin = false;
+    gsSave();
+    return 'ok';
+  }
+  if (gs.email) gs.needLogin = true;
+  gsSave();
+  return h.get('error') || 'erro';
+}
+
+async function gFetch(url, opts = {}) {
+  const r = await fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + gs.token }, opts.headers) }));
+  if (r.status === 401) { gs.token = null; const e = new Error('auth'); e.auth = true; throw e; }
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const G_API = 'https://www.googleapis.com/drive/v3/files';
+async function gMeta() {
+  const q = new URLSearchParams({ spaces: 'appDataFolder', q: `name = '${G_FILE}' and trashed = false`, fields: 'files(id,modifiedTime)', orderBy: 'modifiedTime desc', pageSize: '1' });
+  const r = await gFetch(G_API + '?' + q);
+  return r.files && r.files[0] || null;
+}
+async function gUpload(id) {
+  const rev = gRev;
+  const b = 'fin' + uid();
+  const meta = id ? {} : { name: G_FILE, parents: ['appDataFolder'], mimeType: 'application/json' };
+  const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ app: 'financias', savedAt: new Date().toISOString(), data: db })}\r\n--${b}--`;
+  const url = 'https://www.googleapis.com/upload/drive/v3/files' + (id ? '/' + id : '') + '?uploadType=multipart&fields=id,modifiedTime';
+  const r = await gFetch(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
+  gs.fileId = r.id; gs.remoteMod = r.modifiedTime;
+  if (rev === gRev) gs.dirty = false; else gAgain = true;   // mudou algo durante o envio: manda de novo
+}
+function validData(d) {
+  return d && Array.isArray(d.cats) && Array.isArray(d.txs)
+    && d.cats.every(c => c && c.id && typeof c.name === 'string')
+    && d.txs.every(t => t && t.id && Number.isInteger(t.amount) && /^\d{4}-\d{2}-\d{2}$/.test(t.date));
+}
+function gApply(d, meta) {
+  d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings);
+  if (!Array.isArray(d.recs)) d.recs = [];
+  db = migrateIcons(d);
+  gs.remoteMod = meta.modifiedTime; gs.fileId = meta.id; gs.dirty = false;
+  if (runRecs()) { gs.dirty = true; gAgain = true; }
+  saveLocal(); applyTheme(); render();
+}
+
+// Junta aparelho e Drive: puxa o que mudou lá, envia o que mudou aqui
+async function gSync() {
+  clearTimeout(gTimer);
+  if (!gLinked() || !navigator.onLine) { gPaint(); return; }
+  if (!gTokenOk()) { gs.needLogin = true; gsSave(); gPaint(); return; }
+  if (gBusy) { gAgain = true; return; }
+  gBusy = true; gs.err = false; gPaint();
+  try {
+    const meta = await gMeta();
+    if (meta && meta.modifiedTime !== gs.remoteMod) {
+      const file = await gFetch(G_API + '/' + meta.id + '?alt=media');
+      const d = file && file.data ? file.data : file;
+      if (!validData(d)) throw new Error('arquivo');
+      if (!gs.dirty || !hasData(db)) { gApply(d, meta); toast('Dados atualizados do Drive'); }
+      else if (!gSkipConflict) {
+        const useDrive = await gConflictSheet(d, file.savedAt || meta.modifiedTime);
+        if (useDrive === true) { gApply(d, meta); toast('Dados do Drive carregados'); }
+        else if (useDrive === false) await gUpload(meta.id);
+        else gSkipConflict = true;
+      }
+    } else if (gs.dirty || !meta) await gUpload(meta && meta.id);
+    if (!gs.dirty) gs.at = Date.now();
+  } catch (e) {
+    if (e.auth) gs.needLogin = true; else gs.err = true;
+  }
+  gBusy = false; gsSave(); gPaint();
+  if (gAgain && gTokenOk()) { gAgain = false; gSync(); }
+}
+
+// Aparelho e Drive mudaram ao mesmo tempo (ou primeiro login com dados nos dois)
+function gConflictSheet(d, when) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = v => { if (!done) { done = true; resolve(v); } };
+    const dt = new Date(when).toLocaleDateString('pt-BR');
+    openSheet(`
+      <div class="sheet-h"><h3>Qual versão usar?</h3></div>
+      <p class="muted" style="margin:0 0 16px">No Drive: ${d.txs.length} lançamento(s), salvo em ${dt}.<br>Neste aparelho: ${db.txs.length} lançamento(s).<br>A versão escolhida substitui a outra.</p>
+      <div class="btns">
+        <button class="btn" id="gKeep">Este aparelho</button>
+        <button class="btn primary" id="gUse">Drive</button>
+      </div>`, (sheet, close) => {
+      $('#gUse', sheet).onclick = () => { finish(true); close(); };
+      $('#gKeep', sheet).onclick = () => { finish(false); close(); };
+      sheet.parentElement.addEventListener('click', e => { if (e.target === sheet.parentElement) finish(null); });
+    }, () => finish(null));
+  });
+}
+
+async function gAfterLogin() {
+  if (!gs.email) {
+    try {
+      const u = await gFetch('https://www.googleapis.com/oauth2/v3/userinfo');
+      gs.email = u.email || 'Conta Google';
+    } catch (e) { toast('Não foi possível entrar'); gs = {}; gsSave(); render(); return; }
+    gs.dirty = hasData(db); gs.remoteMod = null; gsSave();
+    toast('Conectado ao Google');
+  }
+  render();
+  gSync();
+}
+
+async function gSignOut() {
+  if (!await confirmSheet('Sair da conta?', 'Os dados continuam neste aparelho e no seu Drive. Novas mudanças ficam só no aparelho.', 'Sair')) return;
+  if (gs.token) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(gs.token), { method: 'POST', mode: 'no-cors' }).catch(() => {});
+  gs = {}; gsSave(); render(); toast('Conta desconectada');
+}
+
+function gStatusText() {
+  if (gBusy) return 'Salvando no Drive…';
+  if (gs.needLogin) return 'Login expirou. Entre de novo para continuar salvando.';
+  if (!navigator.onLine) return gs.dirty ? 'Sem internet. Salva quando voltar.' : 'Sem internet';
+  if (gs.err) return 'Não foi possível falar com o Drive. Tenta de novo sozinho.';
+  if (gs.dirty) return 'Alterações a salvar';
+  if (!gs.at) return 'Conectado';
+  const m = Math.round((Date.now() - gs.at) / 60e3);
+  return 'Salvo no Drive ' + (m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : agoText(gs.at));
+}
+function gPaint() {
+  const el = document.getElementById('syncStatus');
+  if (el) el.textContent = gStatusText();
+}
+
 /* ---------- Dados ---------- */
 function freshData() {
   return {
@@ -563,11 +734,16 @@ function load() {
   return freshData();
 }
 let db = load();
-function save() {
+function saveLocal() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { toast('Não foi possível salvar no aparelho'); }
 }
-save(); // grava já convertido (ex.: ícones antigos em emoji)
+// Grava no aparelho e, com a conta ligada, agenda o envio ao Drive
+function save() {
+  saveLocal();
+  if (gLinked()) { gs.dirty = true; gRev++; gsSave(); clearTimeout(gTimer); gTimer = setTimeout(gSync, 1500); }
+}
+saveLocal(); // grava já convertido (ex.: ícones antigos em emoji)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 const catById = id => db.cats.find(c => c.id === id);
@@ -738,7 +914,7 @@ const VIEWS = {
     const inc = [...incMap.entries()].map(([id, v]) => ({ cat: catById(id) || fallbackCat, id, v })).sort((a, b) => b.v - a.v);
     const incTot = inc.reduce((a, r) => a + r.v, 0), incMax = inc.length ? inc[0].v : 0;
     const pend = db.txs.filter(t => t.pending).sort((a, b) => a.date.localeCompare(b.date));
-    const backupDue = db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
+    const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `
       <div class="card">
         <div class="balance-label">Saldo do mês</div>
@@ -749,6 +925,7 @@ const VIEWS = {
         </div>
       </div>
       ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 recorrente para confirmar' : `${pend.length} recorrentes para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
+      ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">Entre de novo no Google para continuar salvando no Drive.<br><button class="act" id="goLogin" style="color:var(--accent-ink)">Entrar</button></div></div>` : ''}
       ${backupDue ? `<div class="alerts"><div class="alert">Faz tempo que você não salva um backup.<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
@@ -806,6 +983,18 @@ ${catBar(r, s, max)}`).join('')}</div>
     const lb = db.settings.lastBackup;
     const addBtn = attr => `<button class="add-ico" ${attr} aria-label="Nova">${svgIcon('add')}</button>`;
     return `
+      <div class="card" id="acctCard">
+        <h2>Conta</h2>
+        ${gLinked() ? `
+        <div class="acct">
+          <span class="ico" style="${icoStyle('blue')}">${svgIcon('cloud')}</span>
+          <span class="mid"><div class="acct-mail">${esc(gs.email)}</div><div class="small muted" id="syncStatus">${gStatusText()}</div></span>
+          <button class="link" id="gOut">Sair</button>
+        </div>
+        ${gs.needLogin ? '<button class="btn primary block" id="gIn" style="margin-top:12px">Entrar de novo</button>' : ''}` : `
+        <p class="small muted" style="margin:0 0 12px">Guarde os dados no seu Google Drive. Se trocar ou perder o iPhone, é só entrar de novo.</p>
+        <button class="btn primary block" id="gIn">Entrar com Google</button>`}
+      </div>
       <div class="card" style="padding-bottom:6px" id="recCard">
         <div class="card-h"><h2>Recorrentes</h2>${addBtn('id="newRec"')}</div>
         ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(r => `<div class="sw rec-sw" data-sw="${r.id}"><button class="sw-del" aria-label="Excluir">${svgIcon('trash')}</button><div class="sw-fg">${recRowHtml(r)}</div></div>`).join('')
@@ -1034,6 +1223,8 @@ const BIND = {
       Object.assign(ui, { tab: 'lista', fCat: b.dataset.icat, fType: 'income', fPeriod: 'month', q: '' });
       render(); toTop();
     });
+    const gl = $('#goLogin', el);
+    if (gl) gl.onclick = () => gAuth(false);
     const gb = $('#goBackup', el);
     if (gb) gb.onclick = () => { ui.tab = 'ajustes'; render(); toTop(); };
     const gp = $('#goPend', el);
@@ -1055,6 +1246,9 @@ const BIND = {
     $$('[data-bud]', el).forEach(b => b.onclick = () => openBudgetSheet(catById(b.dataset.bud)));
   },
   ajustes(el) {
+    const gi = $('#gIn', el), go = $('#gOut', el);
+    if (gi) gi.onclick = () => gAuth(false);
+    if (go) go.onclick = gSignOut;
     $('#exportBtn', el).onclick = exportBackup;
     $('#importBtn', el).onclick = () => $('#importFile').click();
     $('#importFile', el).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); };
@@ -1068,7 +1262,7 @@ const BIND = {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
     });
     $('#wipeBtn', el).onclick = async () => {
-      if (!await confirmSheet('Apagar todos os dados?', 'Lançamentos, categorias e orçamentos serão apagados deste aparelho. Faça um backup antes se quiser guardar.', 'Apagar tudo', true)) return;
+      if (!await confirmSheet('Apagar todos os dados?', gLinked() ? 'Lançamentos, categorias e orçamentos serão apagados deste aparelho e do seu Drive.' : 'Lançamentos, categorias e orçamentos serão apagados deste aparelho. Faça um backup antes se quiser guardar.', 'Apagar tudo', true)) return;
       db = freshData(); save(); render(); toast('Dados apagados');
     };
   },
@@ -1647,6 +1841,27 @@ function toTop() { $('#scroller').scrollTop = 0; }
 if (runRecs()) save();                                     // lançamentos recorrentes que venceram
 render();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkRecs(); });
+
+// Google Drive: ao abrir, puxa o que mudou e envia o que ficou pendente.
+// O login do navegador dura ~1 h; depois disso o app renova sozinho passando rápido pelo Google.
+const gSilentOk = () => navigator.onLine && Date.now() - (gs.lastSilent || 0) > 10 * 60e3;
+(function gStart() {
+  const back = gHandleReturn();
+  if (back === 'ok') { gAfterLogin(); return; }
+  if (back && !gs.email && back !== 'access_denied') toast('Não foi possível entrar');
+  if (!gLinked()) return;
+  if (gTokenOk()) gSync();
+  else if (!back && gSilentOk()) gAuth(true);
+  else { gs.needLogin = true; gsSave(); render(); }
+})();
+document.addEventListener('visibilitychange', () => {
+  if (!gLinked()) return;
+  if (document.visibilityState === 'hidden') { if (gs.dirty && gTokenOk()) gSync(); return; }
+  if (gTokenOk()) gSync();
+  else if (!sheetStack && gSilentOk()) gAuth(true);
+});
+window.addEventListener('online', () => { if (gLinked()) gSync(); });
+setInterval(gPaint, 60e3);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
