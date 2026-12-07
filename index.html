@@ -198,7 +198,11 @@
   .sw.act { background: var(--crit); }
   .sw:not(.act) .sw-del { visibility: hidden; }
   .sw-del { position: absolute; top: 0; right: 0; bottom: 0; width: 80px; display: grid; place-items: center; color: #fff; }
-  .sw-del svg { width: 24px; height: 24px; }
+  .sw-del svg { width: 24px; height: 24px; transition: transform .12s ease; }
+  /* Toque na lixeira: caixa escurece e o ícone encolhe, mostrando que o toque contou */
+  .sw-del { transition: background-color .12s ease; touch-action: manipulation; }
+  .sw-del.press { background: color-mix(in srgb, var(--crit) 70%, #000); }
+  .sw-del.press svg { transform: scale(.82); }
   .sw-fg { position: relative; background: var(--card); touch-action: pan-y; }
   .sw-fg.anim { transition: transform .45s cubic-bezier(.25,1,.5,1); }
   .sw.gone { transition: height .2s ease, opacity .2s ease; opacity: 0; }
@@ -1106,7 +1110,15 @@ function bindSwipe(row, onDelete = deleteTx) {
   const fg = $('.sw-fg', row);
   const id = row.dataset.sw;
   let x0 = 0, y0 = 0, base = 0, dx = 0, mode = '', pid = null;
-  $('.sw-del', row).onclick = () => onDelete(id, row);
+  // Exclui já no primeiro toque (no soltar do dedo), sem depender do clique do Safari
+  const del = $('.sw-del', row);
+  let fired = false;
+  const go = () => { if (fired) return; fired = true; del.classList.add('press'); onDelete(id, row); };
+  del.addEventListener('pointerdown', () => del.classList.add('press'));
+  del.addEventListener('pointerup', go);
+  del.addEventListener('pointercancel', () => del.classList.remove('press'));
+  del.addEventListener('pointerleave', () => { if (!fired) del.classList.remove('press'); });
+  del.onclick = go;
   fg.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     closeSwipe(row);
