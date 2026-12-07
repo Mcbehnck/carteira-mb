@@ -205,6 +205,15 @@
   .tx .t1 { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tx .t2 { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tx .amt { font-weight: 600; white-space: nowrap; }
+  .tx .t2 .rep, .rep { display: inline-block; width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; color: var(--text-2); }
+  .tx.pend { padding: 0 14px 0 0; }
+  .tx-in { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 11px 0 11px 14px; text-align: left; }
+  .tx.pend .tx-in > * { opacity: .5; }
+  .tx.pend .mid { min-width: 72px; }
+  .cfm { flex: none; padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+  .row.paused .ico, .row.paused .mid, .row.paused .num { opacity: .5; }
+  .row .amt { font-weight: 600; white-space: nowrap; font-size: 15px; }
+  .rep-seg button { font-size: 13px; padding: 7px 2px; }
   .empty { text-align: center; color: var(--text-2); padding: 36px 16px; }
   .empty .big { margin-bottom: 8px; color: var(--text-2); }
   .empty .big svg { width: 36px; height: 36px; }
@@ -407,6 +416,7 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   filter: '<path d="M3 6h18M6 12h12M10 18h4"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
@@ -483,6 +493,7 @@ function freshData() {
     v: DATA_VERSION,
     cats: DEFAULT_CATS.map(([name, icon, color, type]) => ({ id: uid(), name, icon, color, type, budget: 0 })),
     txs: [],
+    recs: [],
     settings: { theme: 'auto', lastBackup: null, lastCat: {} },
   };
 }
@@ -491,6 +502,7 @@ function load() {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d && Array.isArray(d.cats) && Array.isArray(d.txs)) {
       d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings);
+      if (!Array.isArray(d.recs)) d.recs = [];
       return migrateIcons(d);
     }
   } catch (e) {}
@@ -513,13 +525,56 @@ const catIco = c => `<span class="ico" style="${icoStyle(c.color)}">${svgIcon(c.
 function monthTxs(ym) { return db.txs.filter(t => t.date.slice(0, 7) === ym); }
 function sums(txs) {
   let inc = 0, exp = 0;
-  for (const t of txs) t.type === 'income' ? inc += t.amount : exp += t.amount;
+  for (const t of txs) if (!t.pending) t.type === 'income' ? inc += t.amount : exp += t.amount;
   return { inc, exp, bal: inc - exp };
 }
 function expenseByCat(ym) {
   const map = new Map();
-  for (const t of monthTxs(ym)) if (t.type === 'expense') map.set(t.categoryId, (map.get(t.categoryId) || 0) + t.amount);
+  for (const t of monthTxs(ym)) if (t.type === 'expense' && !t.pending) map.set(t.categoryId, (map.get(t.categoryId) || 0) + t.amount);
   return map;
+}
+
+/* ---------- Recorrentes ---------- */
+// Regra: { id, type, amount, categoryId, note, freq: 'month'|'week'|'year', start: 'AAAA-MM-DD', n, paused }
+// A ocorrência k cai em start + k períodos; n é a próxima que ainda não virou lançamento.
+const FREQS = [['none', 'Não'], ['month', 'Mensal'], ['week', 'Semanal'], ['year', 'Anual']];
+const ymd = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+function recDate(r, k) {
+  const [y, m, d] = r.start.split('-').map(Number);
+  if (r.freq === 'week') return ymd(new Date(y, m - 1, d + 7 * k));
+  const mm = r.freq === 'year' ? m - 1 : m - 1 + k, yy = r.freq === 'year' ? y + k : y;
+  const last = new Date(yy, mm + 1, 0).getDate();       // dia 31 em mês curto cai no último dia
+  return ymd(new Date(yy, mm, Math.min(d, last)));
+}
+const recNext = r => recDate(r, r.n);
+const recById = id => db.recs.find(r => r.id === id);
+function recLabel(r) {
+  const [y, m, d] = r.start.split('-').map(Number);
+  if (r.freq === 'week') { const w = new Date(y, m - 1, d).getDay(); return (w === 0 || w === 6 ? 'Todo ' : 'Toda ') + WEEKDAYS[w]; }
+  if (r.freq === 'year') return `Todo ano em ${d} de ${MONTHS[m - 1]}`;
+  return `Todo dia ${d}`;
+}
+// Cria como previstos (pending) os lançamentos que já venceram; roda ao abrir e ao voltar para o app.
+// Previsto não conta no saldo nem no orçamento até ser confirmado.
+function runRecs() {
+  const today = todayStr();
+  let made = 0;
+  for (const r of db.recs) {
+    if (r.paused) continue;
+    let guard = 0;
+    while (recNext(r) <= today && guard++ < 500) {
+      db.txs.push({ id: uid(), type: r.type, amount: r.amount, categoryId: r.categoryId, date: recNext(r), note: r.note, recId: r.id, pending: true, createdAt: Date.now() });
+      r.n++; made++;
+    }
+  }
+  return made;
+}
+// Ao retomar uma pausa, pula os períodos parados
+function checkRecs() {
+  const made = runRecs();
+  if (!made) return;
+  save(); render();
+  toast(made === 1 ? '1 recorrente para confirmar' : `${made} recorrentes para confirmar`);
 }
 
 /* ---------- Estado da interface ---------- */
@@ -591,6 +646,7 @@ const VIEWS = {
     const byCat = expenseByCat(ui.month);
     const rows = [...byCat.entries()].map(([id, v]) => ({ cat: catById(id) || fallbackCat, id, v })).sort((a, b) => b.v - a.v);
     const max = rows.length ? rows[0].v : 0;
+    const pend = db.txs.filter(t => t.pending).sort((a, b) => a.date.localeCompare(b.date));
     const backupDue = db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `
       <div class="card">
@@ -601,6 +657,7 @@ const VIEWS = {
           <div><div class="lbl"><i style="background:var(--out)"></i>Saiu</div><div class="val num">${money(s.exp)}</div></div>
         </div>
       </div>
+      ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 recorrente para confirmar' : `${pend.length} recorrentes para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
       ${backupDue ? `<div class="alerts"><div class="alert">Faz tempo que você não salva um backup.<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
@@ -667,6 +724,11 @@ ${catBar(r, s, max)}`).join('')}</div>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <p class="small muted" style="margin:10px 0 0">${lb ? 'Último backup: ' + new Date(lb).toLocaleDateString('pt-BR') : 'Nenhum backup feito ainda.'} · ${db.txs.length} lançamento${db.txs.length === 1 ? '' : 's'}</p>
       </div>
+      <div class="card" style="padding-bottom:6px" id="recCard">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Recorrentes</h2><button class="link" id="newRec">+ Nova</button></div>
+        ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(recRowHtml).join('')
+          : `<p class="small muted" style="margin:10px 0 10px">Salário, aluguel e assinaturas entram sozinhos no dia certo. Escolha Repetir ao lançar, ou toque em + Nova.</p>`}
+      </div>
       <div class="card" style="padding-bottom:6px">
         <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Categorias de gasto</h2><button class="link" data-newcat="expense">+ Nova</button></div>
         ${catRows(exp)}
@@ -689,6 +751,15 @@ ${catBar(r, s, max)}`).join('')}</div>
   },
 };
 
+function recRowHtml(r) {
+  const c = catById(r.categoryId) || fallbackCat;
+  return `<button class="row ${r.paused ? 'paused' : ''}" data-rec="${r.id}">
+    ${catIco(c)}
+    <span class="mid"><div>${esc(r.note || c.name)}</div><div class="small muted">${r.paused ? 'Pausado' : recLabel(r)}</div></span>
+    <span class="amt num ${r.type === 'income' ? 'in' : ''}">${r.type === 'income' ? '+' : '−'}${money(r.amount)}</span>
+  </button>`;
+}
+
 function listResults() {
   const list = filteredTxs();
   const s = sums(list);
@@ -709,14 +780,30 @@ function listResults() {
 }
 function bindResults(el) {
   $$('[data-tx]', el).forEach(b => b.onclick = () => openTxSheet(db.txs.find(x => x.id === b.dataset.tx)));
+  $$('[data-cfm]', el).forEach(b => b.onclick = () => confirmTx(db.txs.find(x => x.id === b.dataset.cfm)));
+}
+function confirmTx(t) {
+  if (!t) return;
+  delete t.pending; save(); render();
+  const warn = t.type === 'expense' && budgetAlerts(t.date.slice(0, 7)).find(a => a.cat.id === t.categoryId);
+  toast(warn ? (warn.level === 'crit' ? `${warn.cat.name} passou do limite` : `${warn.cat.name}: ${Math.round(warn.pct * 100)}% do limite`) : 'Confirmado',
+    warn ? null : 'Desfazer', warn ? null : () => { t.pending = true; save(); render(); });
 }
 
 function txRow(t) {
   const c = catById(t.categoryId) || fallbackCat;
   const sign = t.type === 'income' ? '+' : '−';
+  if (t.pending) return `<div class="tx pend">
+    <button class="tx-in" data-tx="${t.id}">
+      ${catIco(c)}
+      <span class="mid"><div class="t1">${esc(t.note || c.name)}</div><div class="t2">${svgIcon('repeat', 'rep')}Previsto</div></span>
+      <span class="amt num ${t.type === 'income' ? 'in' : ''}">${sign}${money(t.amount)}</span>
+    </button>
+    <button class="cfm" data-cfm="${t.id}">Confirmar</button>
+  </div>`;
   return `<button class="tx" data-tx="${t.id}">
     ${catIco(c)}
-    <span class="mid"><div class="t1">${esc(t.note || c.name)}</div><div class="t2">${t.note ? esc(c.name) : ''}</div></span>
+    <span class="mid"><div class="t1">${esc(t.note || c.name)}</div><div class="t2">${t.recId && recById(t.recId) ? svgIcon('repeat', 'rep') + (t.note ? esc(c.name) : 'Recorrente') : t.note ? esc(c.name) : ''}</div></span>
     <span class="amt num ${t.type === 'income' ? 'in' : ''}">${sign}${money(t.amount)}</span>
   </button>`;
 }
@@ -775,6 +862,8 @@ const BIND = {
     });
     const gb = $('#goBackup', el);
     if (gb) gb.onclick = () => { ui.tab = 'ajustes'; render(); toTop(); };
+    const gp = $('#goPend', el);
+    if (gp) gp.onclick = () => { clearFilters(); Object.assign(ui, { tab: 'lista', q: '', month: gp.dataset.m }); render(); toTop(); };
     $$('[data-goto]', el).forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); toTop(); });
   },
   lista(el) {
@@ -796,6 +885,8 @@ const BIND = {
     $('#importBtn', el).onclick = () => $('#importFile').click();
     $('#importFile', el).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); };
     $$('[data-editcat]', el).forEach(b => b.onclick = () => openCatSheet(catById(b.dataset.editcat)));
+    $$('[data-rec]', el).forEach(b => b.onclick = () => openRecSheet(recById(b.dataset.rec)));
+    $('#newRec', el).onclick = () => openRecSheet(null);
     $$('[data-newcat]', el).forEach(b => b.onclick = () => openCatSheet(null, b.dataset.newcat));
     $$('#themeSeg button', el).forEach(b => b.onclick = () => {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
@@ -956,12 +1047,14 @@ function openTxSheet(tx) {
     return c ? c.id : null;
   };
   if (!catId) catId = defaultCat(type);
+  const rec = tx && tx.recId ? recById(tx.recId) : null;
+  let freq = 'none';
 
   openSheet(`
     <div class="sheet-h">
       <button class="link" data-close>Cancelar</button>
-      <h3>${editing ? 'Editar' : 'Novo lançamento'}</h3>
-      <button class="link" id="txSave">Salvar</button>
+      <h3>${tx && tx.pending ? 'Previsto' : editing ? 'Editar' : 'Novo lançamento'}</h3>
+      <button class="link" id="txSave">${tx && tx.pending ? 'Confirmar' : 'Salvar'}</button>
     </div>
     <div class="seg" id="txType">
       <button data-type="expense">Gasto</button>
@@ -973,7 +1066,9 @@ function openTxSheet(tx) {
       <div><label class="muted small" style="display:block;margin:0 0 6px 4px">Data</label><input type="date" id="txDate" value="${tx ? tx.date : todayStr()}"></div>
       <div><label class="muted small" style="display:block;margin:0 0 6px 4px">Nota</label><input type="text" id="txNote" placeholder="Opcional" value="${esc(tx ? tx.note : '')}" maxlength="120"></div>
     </div>
-    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:4px">Excluir lançamento</button>` : ''}
+    ${rec ? `<button class="row" id="txRec" style="padding:4px 4px 12px"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? ' · pausado' : ''}</span><span class="link" style="font-size:14px">Gerenciar</span></button>`
+      : `<div class="field"><label>Repetir</label><div class="seg rep-seg" id="txRep">${FREQS.map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div></div>`}
+    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:4px">${tx.pending ? 'Pular este' : 'Excluir lançamento'}</button>` : ''}
   `, (sheet, close) => {
     const amt = $('#txAmount', sheet);
     autoWidth(amt);
@@ -992,6 +1087,11 @@ function openTxSheet(tx) {
     });
     paintType();
     if (!editing) setTimeout(() => amt.focus(), 260);
+    const paintFreq = () => $$('#txRep button', sheet).forEach(b => b.classList.toggle('on', b.dataset.freq === freq));
+    $$('#txRep button', sheet).forEach(b => b.onclick = () => { freq = b.dataset.freq; paintFreq(); });
+    paintFreq();
+    const tr = $('#txRec', sheet);
+    if (tr) tr.onclick = () => { close(); openRecSheet(rec); };
 
     const doSave = () => {
       const cents = parseAmount(amt.value);
@@ -999,15 +1099,24 @@ function openTxSheet(tx) {
       if (!catId || !catById(catId)) { toast('Escolha uma categoria'); return; }
       const date = $('#txDate', sheet).value || todayStr();
       const note = $('#txNote', sheet).value.trim();
-      if (editing) Object.assign(tx, { type, amount: cents, categoryId: catId, date, note });
-      else db.txs.push({ id: uid(), type, amount: cents, categoryId: catId, date, note, createdAt: Date.now() });
+      let t = tx;
+      const wasPending = editing && tx.pending;
+      if (editing) { Object.assign(tx, { type, amount: cents, categoryId: catId, date, note }); delete tx.pending; }
+      else db.txs.push(t = { id: uid(), type, amount: cents, categoryId: catId, date, note, createdAt: Date.now() });
       db.settings.lastCat[type] = catId;
+      let made = 0;
+      if (freq !== 'none') {
+        const r = { id: uid(), type, amount: cents, categoryId: catId, note, freq, start: date, n: 1, paused: false, createdAt: Date.now() };
+        db.recs.push(r); t.recId = r.id;
+        made = runRecs();                                   // data no passado: lança os períodos que já venceram
+      }
       save(); close();
       if (!editing) ui.month = date.slice(0, 7);
       render();
       const warn = type === 'expense' && budgetAlerts(date.slice(0, 7)).find(a => a.cat.id === catId);
       if (warn) toast(warn.level === 'crit' ? `${warn.cat.name} passou do limite` : `${warn.cat.name}: ${Math.round(warn.pct * 100)}% do limite`);
-      else toast(editing ? 'Lançamento atualizado' : (type === 'expense' ? 'Gasto salvo' : 'Receita salva'));
+      else if (freq !== 'none') toast(made ? `Recorrente criado · ${made} para confirmar` : 'Recorrente criado');
+      else toast(wasPending ? 'Confirmado' : editing ? 'Lançamento atualizado' : (type === 'expense' ? 'Gasto salvo' : 'Receita salva'));
     };
     $('#txSave', sheet).onclick = doSave;
     $('#txNote', sheet).addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); });
@@ -1018,7 +1127,81 @@ function openTxSheet(tx) {
       const idx = db.txs.indexOf(tx);
       if (idx < 0) return;
       db.txs.splice(idx, 1); save(); close(); render();
-      toast('Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
+      toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
+    };
+  });
+}
+
+// Criar / editar recorrente. Mudanças valem para os próximos lançamentos; os que já entraram ficam como estão.
+function openRecSheet(rec) {
+  const editing = !!rec;
+  let type = rec ? rec.type : 'expense';
+  let catId = rec ? rec.categoryId : null;
+  let freq = rec ? rec.freq : 'month';
+  if (!catId || !catById(catId)) { const c = db.cats.find(c => c.type === type); catId = c ? c.id : null; }
+  const next = rec ? (rec.paused ? todayStr() : recNext(rec)) : todayStr();
+  openSheet(`
+    <div class="sheet-h">
+      <button class="link" data-close>Cancelar</button>
+      <h3>${editing ? 'Recorrente' : 'Nova recorrente'}</h3>
+      <button class="link" id="rSave">Salvar</button>
+    </div>
+    <div class="seg" id="rType"><button data-type="expense">Gasto</button><button data-type="income">Receita</button></div>
+    <div class="amount-box"><span>R$</span><input id="rAmount" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${rec ? centsToInput(rec.amount) : ''}" aria-label="Valor"></div>
+    <div class="field"><label>Categoria</label><div class="cat-grid" id="rCats"></div></div>
+    <div class="field"><label>Repetir</label><div class="seg rep-seg" id="rFreq">${FREQS.slice(1).map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div></div>
+    <div class="two field">
+      <div><label class="muted small" style="display:block;margin:0 0 6px 4px">${rec && rec.paused ? 'Retomar em' : 'Próximo'}</label><input type="date" id="rDate" value="${next}"></div>
+      <div><label class="muted small" style="display:block;margin:0 0 6px 4px">Nota</label><input type="text" id="rNote" placeholder="Ex.: Netflix" value="${esc(rec ? rec.note : '')}" maxlength="120"></div>
+    </div>
+    ${editing ? `<p class="muted small" style="margin:0 4px 12px">Mudanças valem dos próximos em diante. Os que já entraram ficam como estão.</p>
+      <div class="btns"><button class="btn" id="rPause">${rec.paused ? 'Retomar' : 'Pausar'}</button><button class="btn danger" id="rDel">Excluir</button></div>` : ''}
+  `, (sheet, close) => {
+    const amt = $('#rAmount', sheet);
+    autoWidth(amt);
+    const paint = () => {
+      $$('#rType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
+      $$('#rFreq button', sheet).forEach(b => b.classList.toggle('on', b.dataset.freq === freq));
+      $('#rCats', sheet).innerHTML = db.cats.filter(c => c.type === type).map(c => `
+        <button class="cat-btn ${c.id === catId ? 'on' : ''}" data-c="${c.id}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')
+        || '<p class="muted small">Crie uma categoria em Ajustes.</p>';
+      $$('[data-c]', sheet).forEach(b => b.onclick = () => { catId = b.dataset.c; paint(); });
+    };
+    $$('#rType button', sheet).forEach(b => b.onclick = () => {
+      if (type === b.dataset.type) return;
+      type = b.dataset.type; const c = db.cats.find(c => c.type === type); catId = c ? c.id : null; paint();
+    });
+    $$('#rFreq button', sheet).forEach(b => b.onclick = () => { freq = b.dataset.freq; paint(); });
+    paint();
+    if (!editing) setTimeout(() => amt.focus(), 260);
+
+    const doSave = (pausedState) => {
+      const cents = parseAmount(amt.value);
+      if (!cents) { toast('Digite um valor'); amt.focus(); return; }
+      if (!catId || !catById(catId)) { toast('Escolha uma categoria'); return; }
+      const date = $('#rDate', sheet).value || todayStr();
+      const note = $('#rNote', sheet).value.trim();
+      const r = rec || { id: uid(), createdAt: Date.now() };
+      Object.assign(r, { type, amount: cents, categoryId: catId, note, freq, start: date, n: 0, paused: !!pausedState });
+      if (!rec) db.recs.push(r);
+      const made = runRecs();
+      save(); close(); render();
+      toast(r.paused ? 'Recorrente pausado' : made ? `Recorrente salvo · ${made} para confirmar` : 'Recorrente salvo');
+    };
+    $('#rSave', sheet).onclick = () => doSave(rec && rec.paused);
+    const pb = $('#rPause', sheet);
+    if (pb) pb.onclick = () => {
+      if (rec.paused) {                                     // retoma a partir da data escolhida, sem lançar o tempo parado
+        doSave(false);
+      } else {
+        rec.paused = true; save(); close(); render(); toast('Recorrente pausado');
+      }
+    };
+    const del = $('#rDel', sheet);
+    if (del) del.onclick = async () => {
+      if (!await confirmSheet('Excluir recorrente?', 'Ele para de lançar. Os lançamentos que já entraram ficam na lista.', 'Excluir', true)) return;
+      db.recs = db.recs.filter(x => x !== rec);
+      save(); close(); render(); toast('Recorrente excluído');
     };
   });
 }
@@ -1052,7 +1235,7 @@ function openBudgetSheet(cat) {
 function openCatSheet(cat, newType) {
   const editing = !!cat;
   const draft = cat ? { ...cat } : { name: '', icon: newType === 'income' ? 'cash' : 'tag', color: 'blue', type: newType || 'expense', budget: 0 };
-  const used = editing ? db.txs.filter(t => t.categoryId === cat.id).length : 0;
+  const used = editing ? db.txs.filter(t => t.categoryId === cat.id).length + db.recs.filter(r => r.categoryId === cat.id).length : 0;
   openSheet(`
     <div class="sheet-h">
       <button class="link" data-close>Cancelar</button>
@@ -1099,7 +1282,7 @@ function openCatSheet(cat, newType) {
       const target = others.find(c => /outr/i.test(c.name)) || others[0];
       const msg = used ? `Os ${used} lançamento(s) vão para "${target.name}".` : 'Esta ação não pode ser desfeita.';
       if (!await confirmSheet(`Excluir "${cat.name}"?`, msg, 'Excluir', true)) return;
-      if (used) db.txs.forEach(t => { if (t.categoryId === cat.id) t.categoryId = target.id; });
+      if (used) [...db.txs, ...db.recs].forEach(t => { if (t.categoryId === cat.id) t.categoryId = target.id; });
       db.cats = db.cats.filter(c => c.id !== cat.id);
       for (const k in db.settings.lastCat) if (db.settings.lastCat[k] === cat.id) delete db.settings.lastCat[k];
       if (ui.fCat === cat.id) ui.fCat = '';
@@ -1141,7 +1324,8 @@ async function importBackup(file) {
   const when = parsed.exportedAt ? ' de ' + new Date(parsed.exportedAt).toLocaleDateString('pt-BR') : '';
   if (!await confirmSheet('Restaurar backup?', `O backup${when} tem ${d.txs.length} lançamento(s) e ${d.cats.length} categoria(s). Ele substitui todos os dados atuais deste aparelho.`, 'Restaurar')) return;
   d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings, { lastBackup: Date.now() });
-  db = migrateIcons(d); save(); applyTheme(); render(); toast('Backup restaurado');
+  if (!Array.isArray(d.recs)) d.recs = [];
+  db = migrateIcons(d); runRecs(); save(); applyTheme(); render(); toast('Backup restaurado');
 }
 
 /* ---------- Toast ---------- */
@@ -1186,7 +1370,9 @@ function toTop() { $('#scroller').scrollTop = 0; }
   sc.addEventListener('scroll', paint, { passive: true });
 })();
 
+if (runRecs()) save();                                     // lançamentos recorrentes que venceram
 render();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkRecs(); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
