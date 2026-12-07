@@ -242,6 +242,12 @@
   /* Ajustes */
   .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; text-align: left; }
   .row + .row { border-top: 1px solid var(--line); }
+  /* Recorrentes: a linha vai até a borda do cartão para a lixeira encostar nela */
+  #recCard { overflow: hidden; }
+  .rec-sw { margin: 0 -16px; }
+  .rec-sw .row { padding: 12px 16px; }
+  .rec-sw + .rec-sw { border-top: 0; }
+  .rec-sw + .rec-sw .sw-fg::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; border-top: 1px solid var(--line); }
   .row .mid { flex: 1; min-width: 0; }
   .row .chev { color: var(--text-2); font-size: 20px; }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--card-2); border-radius: 10px; padding: 3px; gap: 3px; }
@@ -253,6 +259,14 @@
   .btn.block { width: 100%; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .link { color: var(--accent); font-weight: 600; font-size: 15px; }
+  .card-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .card-h h2 { margin: 0; }
+  .add-ico { width: 32px; height: 32px; margin: -6px -6px -6px 0; display: grid; place-items: center; color: var(--accent); }
+  .add-ico svg { width: 22px; height: 22px; }
+  .ico-seg button { display: grid; place-items: center; color: var(--text-2); }
+  .ico-seg button.on { color: var(--text); }
+  .ico-seg svg { width: 20px; height: 20px; }
+  .wipe-link { display: block; margin: 6px auto 14px; padding: 10px 16px; color: var(--crit); font-size: 15px; font-weight: 500; }
 
   /* Barra de abas */
   nav.tabs {
@@ -454,6 +468,9 @@ const ICONS = {
   trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
   repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  moon: '<path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6z"/>',
+  contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>',
+  add: '<path d="M12 5v14M5 12h14"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
 const PICK_ICONS = ['cart','utensils','coffee','car','fuel','bus','home','bulb','droplet','phone','wifi','receipt','pill','heart','dumbbell','scissors','ticket','film','gamepad','plane','sun','bag','shirt','gift','book','cap','paw','wrench','card','bank','box','tag','cash','wallet','briefcase','trend','coins','plus'];
@@ -618,6 +635,7 @@ function checkRecs() {
 const ui = {
   tab: 'resumo',
   month: todayStr().slice(0, 7),
+  catType: 'expense',
   q: '', fType: 'all', fCat: '', fPeriod: 'month', fFrom: '', fTo: '',
 };
 
@@ -772,53 +790,49 @@ ${catBar(r, s, max)}`).join('')}</div>
   },
 
   ajustes() {
-    const exp = db.cats.filter(c => c.type === 'expense');
-    const inc = db.cats.filter(c => c.type === 'income');
+    const cats = db.cats.filter(c => c.type === ui.catType);
     const lb = db.settings.lastBackup;
-    const catRows = cs => cs.map(c => `
-      <button class="row" data-editcat="${c.id}">
-        ${catIco(c)}
-        <span class="mid">${esc(c.name)}</span>
-        <span style="width:12px;height:12px;border-radius:50%;background:${colorVar(c.color)}"></span>
-        <span class="chev">›</span>
-      </button>`).join('');
+    const addBtn = attr => `<button class="add-ico" ${attr} aria-label="Nova">${svgIcon('add')}</button>`;
     return `
+      <div class="card" style="padding-bottom:6px" id="recCard">
+        <div class="card-h"><h2>Recorrentes</h2>${addBtn('id="newRec"')}</div>
+        ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(r => `<div class="sw rec-sw" data-sw="${r.id}"><button class="sw-del" aria-label="Excluir">${svgIcon('trash')}</button><div class="sw-fg">${recRowHtml(r)}</div></div>`).join('')
+          : `<p class="small muted" style="margin:0 0 10px">Salário, aluguel e assinaturas entram sozinhos no dia certo.</p>`}
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Categorias</h2>${addBtn('id="newCat"')}</div>
+        <div class="seg" id="catTypeSeg" style="margin-bottom:14px">
+          ${[['expense', 'Gasto'], ['income', 'Receita']].map(([k, l]) => `<button data-ct="${k}" class="${ui.catType === k ? 'on' : ''}">${l}</button>`).join('')}
+        </div>
+        <div class="cat-grid">${cats.map(c => `
+          <button class="cat-btn" data-editcat="${c.id}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h2>Aparência</h2>
+        <div class="seg ico-seg" id="themeSeg">
+          ${[['auto', 'contrast', 'Automático'], ['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro']].map(([k, i, l]) => `<button data-theme="${k}" class="${db.settings.theme === k ? 'on' : ''}" aria-label="${l}">${svgIcon(i)}</button>`).join('')}
+        </div>
+      </div>
       <div class="card" id="backupCard">
         <h2>Backup</h2>
-        <p class="small muted" style="margin:0 0 12px">Seus dados ficam só neste aparelho. O iPhone pode apagá-los se o app ficar muito tempo sem uso, então salve um backup de vez em quando (no app Arquivos ou no iCloud Drive).</p>
         <div class="btns">
           <button class="btn primary" id="exportBtn">Exportar</button>
           <button class="btn" id="importBtn">Importar</button>
         </div>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
-        <p class="small muted" style="margin:10px 0 0">${lb ? 'Último backup: ' + new Date(lb).toLocaleDateString('pt-BR') : 'Nenhum backup feito ainda.'} · ${db.txs.length} lançamento${db.txs.length === 1 ? '' : 's'}</p>
+        <p class="small muted" style="margin:10px 0 0;text-align:center">${lb ? 'Último backup ' + agoText(lb) : 'Nenhum backup feito ainda'}</p>
       </div>
-      <div class="card" style="padding-bottom:6px" id="recCard">
-        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Recorrentes</h2><button class="link" id="newRec">+ Nova</button></div>
-        ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(recRowHtml).join('')
-          : `<p class="small muted" style="margin:10px 0 10px">Salário, aluguel e assinaturas entram sozinhos no dia certo. Escolha Repetir ao lançar, ou toque em + Nova.</p>`}
-      </div>
-      <div class="card" style="padding-bottom:6px">
-        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Categorias de gasto</h2><button class="link" data-newcat="expense">+ Nova</button></div>
-        ${catRows(exp)}
-      </div>
-      <div class="card" style="padding-bottom:6px">
-        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Categorias de receita</h2><button class="link" data-newcat="income">+ Nova</button></div>
-        ${catRows(inc)}
-      </div>
-      <div class="card">
-        <h2>Aparência</h2>
-        <div class="seg" id="themeSeg">
-          ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, l]) => `<button data-theme="${k}" class="${db.settings.theme === k ? 'on' : ''}">${l}</button>`).join('')}
-        </div>
-      </div>
-      <div class="card">
-        <h2>Dados</h2>
-        <button class="btn danger block" id="wipeBtn">Apagar todos os dados</button>
-      </div>
+      <button class="wipe-link" id="wipeBtn">Apagar todos os dados</button>
       <p class="muted small" style="text-align:center">Financias MB · versão 1</p>`;
   },
 };
+
+// "hoje", "ontem", "há 3 dias"
+function agoText(ts) {
+  const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 864e5);
+  return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias';
+}
 
 function recRowHtml(r) {
   const c = catById(r.categoryId) || fallbackCat;
@@ -867,6 +881,19 @@ function deleteTx(id, row) {
     db.txs.splice(idx, 1); save(); swOpen = null; render();
     toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
   };
+  swipeRemove(row, finish);
+}
+function deleteRec(id, row) {
+  const idx = db.recs.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const rec = db.recs[idx];
+  swipeRemove(row, () => {
+    db.recs.splice(idx, 1); save(); swOpen = null; render();
+    toast('Recorrente excluído', 'Desfazer', () => { db.recs.splice(idx, 0, rec); save(); render(); });
+  });
+}
+// Linha sai para a esquerda e encolhe antes de sumir
+function swipeRemove(row, finish) {
   if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
   const fg = $('.sw-fg', row);
   fg.classList.add('anim'); fg.style.transform = 'translateX(-100%)';
@@ -874,11 +901,11 @@ function deleteTx(id, row) {
   setTimeout(() => { row.classList.add('gone'); row.style.height = '0px'; }, 180);
   setTimeout(finish, 400);
 }
-function bindSwipe(row) {
+function bindSwipe(row, onDelete = deleteTx) {
   const fg = $('.sw-fg', row);
   const id = row.dataset.sw;
   let x0 = 0, y0 = 0, base = 0, dx = 0, mode = '', pid = null;
-  $('.sw-del', row).onclick = () => deleteTx(id, row);
+  $('.sw-del', row).onclick = () => onDelete(id, row);
   fg.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     closeSwipe(row);
@@ -1017,8 +1044,10 @@ const BIND = {
     $('#importFile', el).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); };
     $$('[data-editcat]', el).forEach(b => b.onclick = () => openCatSheet(catById(b.dataset.editcat)));
     $$('[data-rec]', el).forEach(b => b.onclick = () => openRecSheet(recById(b.dataset.rec)));
+    $$('.rec-sw', el).forEach(r => bindSwipe(r, deleteRec));
     $('#newRec', el).onclick = () => openRecSheet(null);
-    $$('[data-newcat]', el).forEach(b => b.onclick = () => openCatSheet(null, b.dataset.newcat));
+    $('#newCat', el).onclick = () => openCatSheet(null, ui.catType);
+    $$('#catTypeSeg button', el).forEach(b => b.onclick = () => { ui.catType = b.dataset.ct; render(); });
     $$('#themeSeg button', el).forEach(b => b.onclick = () => {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
     });
