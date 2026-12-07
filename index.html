@@ -1031,7 +1031,18 @@ function applyTheme() {
   const t = db.settings.theme;
   if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
   else document.documentElement.removeAttribute('data-theme');
+  paintStatusBar();
 }
+// Faixa do relógio/bateria do iPhone: fica fora da página e segue a theme-color.
+// Com um painel aberto, escurece junto com o fundo (mesmo preto 35% do .overlay).
+function paintStatusBar() {
+  const m = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);
+  if (!m) return;
+  const k = sheetStack > 0 ? 0.65 : 1;
+  const hex = '#' + m.slice(0, 3).map(v => Math.round(+v * k).toString(16).padStart(2, '0')).join('');
+  document.querySelectorAll('meta[name="theme-color"]').forEach(x => x.setAttribute('content', hex));
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => paintStatusBar());
 
 /* ---------- Painéis ---------- */
 // Campo de valor cresce com o texto, para o "R$" ficar colado no número
@@ -1061,6 +1072,7 @@ function openSheet(html, mount, onClose) {
   ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div>${html}</div>`;
   document.body.appendChild(ov);
   sheetStack++;
+  paintStatusBar();
   document.body.style.overflow = 'hidden';
   requestAnimationFrame(() => ov.classList.add('show'));
   const sheet = $('.sheet', ov);
@@ -1073,6 +1085,7 @@ function openSheet(html, mount, onClose) {
     ov.classList.remove('show');
     setTimeout(() => ov.remove(), 470);
     if (--sheetStack <= 0) { sheetStack = 0; document.body.style.overflow = ''; }
+    paintStatusBar();
   };
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
   $$('[data-close]', sheet).forEach(b => b.onclick = close);
@@ -1577,6 +1590,7 @@ $$('#tabs [data-tab]').forEach(b => b.onclick = () => {
   ui.tab = b.dataset.tab; render(); toTop();
 });
 $('#addBtn').onclick = () => openTxSheet(null);
+paintStatusBar();
 
 // Atalho: ?novo=1 abre o lançamento direto (útil para o app Atalhos do iPhone)
 if (new URLSearchParams(location.search).has('novo')) setTimeout(() => openTxSheet(null), 300);
