@@ -71,12 +71,23 @@
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
+  html, body { height: 100%; overflow: hidden; }
   body {
     font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
-    min-height: 100vh;
-    padding-bottom: calc(64px + var(--safe-b));
   }
+  /* A página rola dentro de #scroller: assim a barra de rolagem do sistema fica escondida
+     e o app desenha a própria, fina e à esquerda (#sbar) */
+  #scroller {
+    position: fixed; inset: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; padding-bottom: calc(64px + var(--safe-b));
+  }
+  #scroller::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  #sbar {
+    position: fixed; left: 2px; top: 0; z-index: 30; width: 3px; border-radius: 2px;
+    background: var(--text); opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  #sbar.show { opacity: .35; transition: opacity .1s; }
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; border: 0; background: none; padding: 0; }
   .num { font-variant-numeric: tabular-nums; }
@@ -323,11 +334,14 @@
     setTimeout(done, 2000);
   })();
 </script>
+<div id="scroller">
 <header>
   <div class="h-row"><h1 id="title">Resumo</h1></div>
   <div id="hright"></div>
 </header>
 <main id="main"></main>
+</div>
+<div id="sbar" aria-hidden="true"></div>
 
 <nav class="tabs" id="tabs">
   <button data-tab="resumo" aria-label="Resumo">
@@ -757,11 +771,11 @@ const BIND = {
   resumo(el) {
     $$('[data-cat]', el).forEach(b => b.onclick = () => {
       Object.assign(ui, { tab: 'lista', fCat: b.dataset.cat, fType: 'expense', fPeriod: 'month', q: '' });
-      render(); scrollTo(0, 0);
+      render(); toTop();
     });
     const gb = $('#goBackup', el);
-    if (gb) gb.onclick = () => { ui.tab = 'ajustes'; render(); scrollTo(0, 0); };
-    $$('[data-goto]', el).forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); scrollTo(0, 0); });
+    if (gb) gb.onclick = () => { ui.tab = 'ajustes'; render(); toTop(); };
+    $$('[data-goto]', el).forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); toTop(); });
   },
   lista(el) {
     const q = $('#q', el);
@@ -1143,14 +1157,34 @@ function toast(msg, actionLabel, action) {
 
 /* ---------- Início ---------- */
 $$('#tabs [data-tab]').forEach(b => b.onclick = () => {
-  if (ui.tab === b.dataset.tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  ui.tab = b.dataset.tab; render(); scrollTo(0, 0);
+  if (ui.tab === b.dataset.tab) { $('#scroller').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  ui.tab = b.dataset.tab; render(); toTop();
 });
 $('#addBtn').onclick = () => openTxSheet(null);
 
 // Atalho: ?novo=1 abre o lançamento direto (útil para o app Atalhos do iPhone)
 if (new URLSearchParams(location.search).has('novo')) setTimeout(() => openTxSheet(null), 300);
 
+
+// Rolagem: volta ao topo e indicador próprio, pequeno e à esquerda
+function toTop() { $('#scroller').scrollTop = 0; }
+(function () {
+  const sc = $('#scroller'), bar = $('#sbar');
+  let hideT;
+  const paint = () => {
+    const vh = sc.clientHeight, total = sc.scrollHeight;
+    if (total <= vh + 1) { bar.classList.remove('show'); return; }
+    const top0 = $('header').offsetHeight + 4;          // corre entre o cabeçalho e a barra de abas
+    const area = vh - top0 - $('#tabs').offsetHeight - 8;
+    const h = Math.max(24, Math.min(60, area * vh / total * .5));
+    const y = top0 + (area - h) * (sc.scrollTop / (total - vh));
+    bar.style.height = h + 'px';
+    bar.style.transform = `translateY(${y}px)`;
+    bar.classList.add('show');
+    clearTimeout(hideT); hideT = setTimeout(() => bar.classList.remove('show'), 700);
+  };
+  sc.addEventListener('scroll', paint, { passive: true });
+})();
 
 render();
 
