@@ -257,6 +257,10 @@
   .btn.primary { background: var(--accent); color: var(--accent-ink); }
   .btn.danger { color: var(--crit); }
   .btn.block { width: 100%; }
+  .csv-month { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .csv-month .btn { width: 44px; padding: 0; font-size: 22px; font-weight: 400; }
+  .csv-month b { font-weight: 600; }
+  .btn:disabled { opacity: .45; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .link { color: var(--accent); font-weight: 600; font-size: 15px; }
   .acct { display: flex; align-items: center; gap: 12px; }
@@ -1015,6 +1019,11 @@ ${catBar(r, s, max)}`).join('')}</div>
           ${[['auto', 'contrast', 'Automático'], ['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro']].map(([k, i, l]) => `<button data-theme="${k}" class="${db.settings.theme === k ? 'on' : ''}" aria-label="${l}">${svgIcon(i)}</button>`).join('')}
         </div>
       </div>
+      <div class="card" id="csvCard">
+        <h2>Planilha</h2>
+        <p class="small muted" style="margin:0 0 12px">Lançamentos de um período em CSV, para abrir no Excel ou no Google Sheets.</p>
+        <button class="btn block" id="csvBtn">Exportar CSV</button>
+      </div>
       <div class="card" id="backupCard">
         <h2>Backup</h2>
         <div class="btns">
@@ -1249,6 +1258,7 @@ const BIND = {
     const gi = $('#gIn', el), go = $('#gOut', el);
     if (gi) gi.onclick = () => gAuth(false);
     if (go) go.onclick = gSignOut;
+    $('#csvBtn', el).onclick = openCsvSheet;
     $('#exportBtn', el).onclick = exportBackup;
     $('#importBtn', el).onclick = () => $('#importFile').click();
     $('#importFile', el).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); };
@@ -1775,26 +1785,81 @@ function openCatSheet(cat, newType) {
   });
 }
 
-/* ---------- Backup ---------- */
-async function exportBackup() {
-  const payload = { app: 'financias', exportedAt: new Date().toISOString(), data: db };
-  const json = JSON.stringify(payload, null, 2);
-  const name = `financas-backup-${todayStr()}.json`;
-  const file = new File([json], name, { type: 'application/json' });
-  const markDone = () => { db.settings.lastBackup = Date.now(); save(); render(); toast('Backup salvo'); };
+/* ---------- Planilha (CSV) ---------- */
+// Campo de CSV: aspas quando tem separador, aspas ou quebra de linha
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const csvCell = v => { const t = String(v ?? ''); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+// Separador ";" e vírgula decimal: o Excel em português abre direto em colunas; o Google Sheets detecta sozinho
+function buildCsv(txs) {
+  const head = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor'];
+  const lines = txs.map(t => {
+    const c = catById(t.categoryId) || fallbackCat;
+    const [y, m, d] = t.date.split('-');
+    const v = (t.type === 'income' ? '' : '-') + (t.amount / 100).toFixed(2).replace('.', ',');
+    return [`${d}/${m}/${y}`, t.type === 'income' ? 'Receita' : 'Gasto', c.name, t.note || '', v].map(csvCell).join(';');
+  });
+  return '﻿' + [head.join(';'), ...lines].join('\r\n') + '\r\n';
+}
+function openCsvSheet() {
+  let per = 'month', ym = ui.month, from = ui.month + '-01', to = todayStr();
+  const pick = () => db.txs.filter(t => !t.pending && (per === 'all' || (per === 'month' ? t.date.slice(0, 7) === ym : (!from || t.date >= from) && (!to || t.date <= to))))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+  const draw = sheet => {
+    const n = pick().length;
+    $('#csvBody', sheet).innerHTML = `
+      <div class="fgroup"><label>Período</label><div class="seg">
+        ${[['month', 'Mês'], ['range', 'Datas'], ['all', 'Tudo']].map(([k, l]) => `<button data-cper="${k}" class="${per === k ? 'on' : ''}">${l}</button>`).join('')}
+      </div>
+      ${per === 'month' ? `<div class="csv-month"><button class="btn" id="csvPrev" aria-label="Mês anterior">‹</button><b>${cap(monthLabel(ym))}</b><button class="btn" id="csvNext" aria-label="Próximo mês">›</button></div>` : ''}
+      ${per === 'range' ? `<div class="two" style="margin-top:8px">
+        <input type="date" id="csvFrom" value="${from}" aria-label="De">
+        <input type="date" id="csvTo" value="${to}" aria-label="Até"></div>` : ''}
+      </div>
+      <p class="small muted" style="margin:0 0 14px;text-align:center">${n ? (n === 1 ? '1 lançamento' : n + ' lançamentos') : 'Nenhum lançamento neste período'}</p>`;
+    $$('[data-cper]', sheet).forEach(b => b.onclick = () => { per = b.dataset.cper; draw(sheet); });
+    const pv = $('#csvPrev', sheet), nx = $('#csvNext', sheet);
+    if (pv) pv.onclick = () => { ym = shiftMonth(ym, -1); draw(sheet); };
+    if (nx) nx.onclick = () => { ym = shiftMonth(ym, 1); draw(sheet); };
+    const f = $('#csvFrom', sheet), t = $('#csvTo', sheet);
+    if (f) f.onchange = () => { from = f.value; draw(sheet); };
+    if (t) t.onchange = () => { to = t.value; draw(sheet); };
+    $('#csvGo', sheet).disabled = !n;
+  };
+  openSheet(`
+    <div class="sheet-h"><h3>Exportar CSV</h3></div>
+    <div id="csvBody"></div>
+    <button class="btn primary block" id="csvGo">Exportar</button>`, (sheet, close) => {
+    draw(sheet);
+    $('#csvGo', sheet).onclick = async () => {
+      const list = pick();
+      if (!list.length) return;
+      const tag = per === 'month' ? ym : per === 'all' ? 'tudo' : `${from || 'inicio'}_a_${to || 'hoje'}`;
+      const ok = await shareFile(buildCsv(list), `financias-${tag}.csv`, 'text/csv');
+      if (ok) { close(); toast('Planilha exportada'); }
+    };
+  });
+}
+// Compartilha (iPhone: Salvar em Arquivos, AirDrop...) ou baixa. Devolve false se a pessoa cancelou.
+async function shareFile(text, name, type) {
+  const file = new File([text], name, { type });
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
-      markDone(); return;
-    }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return true; }
   } catch (e) {
-    if (e && e.name === 'AbortError') return;
+    if (e && e.name === 'AbortError') return false;
   }
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  markDone();
+  return true;
+}
+
+/* ---------- Backup ---------- */
+async function exportBackup() {
+  const payload = { app: 'financias', exportedAt: new Date().toISOString(), data: db };
+  const name = `financas-backup-${todayStr()}.json`;
+  if (!await shareFile(JSON.stringify(payload, null, 2), name, 'application/json')) return;
+  db.settings.lastBackup = Date.now(); save(); render(); toast('Backup salvo');
 }
 
 async function importBackup(file) {
