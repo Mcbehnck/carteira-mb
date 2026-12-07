@@ -242,6 +242,12 @@
   /* Ajustes */
   .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; text-align: left; }
   .row + .row { border-top: 1px solid var(--line); }
+  /* Recorrentes: a linha vai até a borda do cartão para a lixeira encostar nela */
+  #recCard { overflow: hidden; }
+  .rec-sw { margin: 0 -16px; }
+  .rec-sw .row { padding: 12px 16px; }
+  .rec-sw + .rec-sw { border-top: 0; }
+  .rec-sw + .rec-sw .sw-fg::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; border-top: 1px solid var(--line); }
   .row .mid { flex: 1; min-width: 0; }
   .row .chev { color: var(--text-2); font-size: 20px; }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--card-2); border-radius: 10px; padding: 3px; gap: 3px; }
@@ -790,7 +796,7 @@ ${catBar(r, s, max)}`).join('')}</div>
     return `
       <div class="card" style="padding-bottom:6px" id="recCard">
         <div class="card-h"><h2>Recorrentes</h2>${addBtn('id="newRec"')}</div>
-        ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(recRowHtml).join('')
+        ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(r => `<div class="sw rec-sw" data-sw="${r.id}"><button class="sw-del" aria-label="Excluir">${svgIcon('trash')}</button><div class="sw-fg">${recRowHtml(r)}</div></div>`).join('')
           : `<p class="small muted" style="margin:0 0 10px">Salário, aluguel e assinaturas entram sozinhos no dia certo.</p>`}
       </div>
       <div class="card">
@@ -875,6 +881,19 @@ function deleteTx(id, row) {
     db.txs.splice(idx, 1); save(); swOpen = null; render();
     toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
   };
+  swipeRemove(row, finish);
+}
+function deleteRec(id, row) {
+  const idx = db.recs.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const rec = db.recs[idx];
+  swipeRemove(row, () => {
+    db.recs.splice(idx, 1); save(); swOpen = null; render();
+    toast('Recorrente excluído', 'Desfazer', () => { db.recs.splice(idx, 0, rec); save(); render(); });
+  });
+}
+// Linha sai para a esquerda e encolhe antes de sumir
+function swipeRemove(row, finish) {
   if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
   const fg = $('.sw-fg', row);
   fg.classList.add('anim'); fg.style.transform = 'translateX(-100%)';
@@ -882,11 +901,11 @@ function deleteTx(id, row) {
   setTimeout(() => { row.classList.add('gone'); row.style.height = '0px'; }, 180);
   setTimeout(finish, 400);
 }
-function bindSwipe(row) {
+function bindSwipe(row, onDelete = deleteTx) {
   const fg = $('.sw-fg', row);
   const id = row.dataset.sw;
   let x0 = 0, y0 = 0, base = 0, dx = 0, mode = '', pid = null;
-  $('.sw-del', row).onclick = () => deleteTx(id, row);
+  $('.sw-del', row).onclick = () => onDelete(id, row);
   fg.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     closeSwipe(row);
@@ -1025,6 +1044,7 @@ const BIND = {
     $('#importFile', el).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); };
     $$('[data-editcat]', el).forEach(b => b.onclick = () => openCatSheet(catById(b.dataset.editcat)));
     $$('[data-rec]', el).forEach(b => b.onclick = () => openRecSheet(recById(b.dataset.rec)));
+    $$('.rec-sw', el).forEach(r => bindSwipe(r, deleteRec));
     $('#newRec', el).onclick = () => openRecSheet(null);
     $('#newCat', el).onclick = () => openCatSheet(null, ui.catType);
     $$('#catTypeSeg button', el).forEach(b => b.onclick = () => { ui.catType = b.dataset.ct; render(); });
