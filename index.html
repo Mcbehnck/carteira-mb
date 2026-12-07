@@ -178,7 +178,7 @@
   .fbar svg { flex: none; width: 16px; height: 16px; }
   .fgroup { margin-bottom: 16px; }
   .fgroup > label { display: block; font-size: 13px; color: var(--text-2); margin: 0 0 6px 4px; }
-  input[type=text], input[type=search], input[type=date], input[type=number], select, textarea {
+  input[type=text], input[type=search], input[type=date], input[type=month], input[type=number], select, textarea {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; min-height: 44px; font-size: 16px;
   }
   input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -279,6 +279,19 @@
   .evo-col.on .evo-m { color: var(--text); font-weight: 600; }
   .evo-s { font-size: 11px; color: var(--text-2); }
   .evo-s.out { color: var(--out); }
+  .goal { display: block; width: 100%; text-align: left; padding: 10px 0 12px; }
+  .goal + .goal { border-top: 1px solid var(--line); }
+  .goal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .goal-top .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .goal-top .v { font-size: 14px; white-space: nowrap; }
+  .goal-sub { display: flex; justify-content: space-between; margin-top: 6px; }
+  .amount-box.goal-amt { justify-content: flex-start; padding: 0; }
+  .amount-box.goal-amt input { font-size: 32px; min-height: 44px; }
+  .goal-big { font-size: 26px; font-weight: 700; }
+  .goal-big .muted { font-size: 16px; font-weight: 500; }
+  .goal-deps { margin-top: 18px; }
+  .goal-deps h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+  .goal-dep { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .link { color: var(--accent); font-weight: 600; font-size: 15px; }
   .acct { display: flex; align-items: center; gap: 12px; }
@@ -645,6 +658,7 @@ function validData(d) {
 function gApply(d, meta) {
   d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings);
   if (!Array.isArray(d.recs)) d.recs = [];
+  if (!Array.isArray(d.goals)) d.goals = [];
   db = migrateIcons(d);
   gs.remoteMod = meta.modifiedTime; gs.fileId = meta.id; gs.dirty = false;
   if (runRecs()) { gs.dirty = true; gAgain = true; }
@@ -741,6 +755,7 @@ function freshData() {
     cats: DEFAULT_CATS.map(([name, icon, color, type]) => ({ id: uid(), name, icon, color, type, budget: 0 })),
     txs: [],
     recs: [],
+    goals: [],
     settings: { theme: 'auto', lastBackup: null, lastCat: {} },
   };
 }
@@ -750,6 +765,7 @@ function load() {
     if (d && Array.isArray(d.cats) && Array.isArray(d.txs)) {
       d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings);
       if (!Array.isArray(d.recs)) d.recs = [];
+      if (!Array.isArray(d.goals)) d.goals = [];
       return migrateIcons(d);
     }
   } catch (e) {}
@@ -1012,7 +1028,7 @@ ${catBar(r, s, max)}`).join('')}</div>
 
   orcamento() {
     const byCat = expenseByCat(ui.month);
-    const cats = db.cats.filter(c => c.type === 'expense');
+    const cats = db.cats.filter(c => c.type === 'expense' && (c.sys !== 'goals' || c.budget > 0));
     const withB = cats.filter(c => c.budget > 0);
     const without = cats.filter(c => !(c.budget > 0));
     const totalB = withB.reduce((a, c) => a + c.budget, 0);
@@ -1032,7 +1048,11 @@ ${catBar(r, s, max)}`).join('')}</div>
           <span class="mid">${esc(c.name)}<div class="small muted num">${money(byCat.get(c.id) || 0)} neste mês</div></span>
           <span class="link">Definir</span>
         </button>`).join('')}</div>` : ''}
-      <p class="muted small" style="margin:0 4px">O limite vale para todo mês. Toque numa categoria para mudar.</p>`;
+      <p class="muted small" style="margin:0 4px 14px">O limite vale para todo mês. Toque numa categoria para mudar.</p>
+      <div class="card" id="goalCard">
+        <div class="card-h"><h2>Metas</h2><button class="add-ico" id="newGoal" aria-label="Nova meta">${svgIcon('add')}</button></div>
+        ${db.goals.length ? db.goals.map(goalRow).join('') : `<p class="small muted" style="margin:0 0 4px">Junte dinheiro para um objetivo, como uma viagem. Cada valor guardado entra como gasto na categoria Metas.</p>`}
+      </div>`;
   },
 
   ajustes() {
@@ -1311,6 +1331,8 @@ const BIND = {
   },
   orcamento(el) {
     $$('[data-bud]', el).forEach(b => b.onclick = () => openBudgetSheet(catById(b.dataset.bud)));
+    $$('[data-goal]', el).forEach(b => b.onclick = () => openGoalSheet(goalById(b.dataset.goal)));
+    $('#newGoal', el).onclick = () => openGoalEdit(null);
   },
   ajustes(el) {
     const gi = $('#gIn', el), go = $('#gOut', el);
@@ -1330,7 +1352,7 @@ const BIND = {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
     });
     $('#wipeBtn', el).onclick = async () => {
-      if (!await confirmSheet('Apagar todos os dados?', gLinked() ? 'Lançamentos, categorias e orçamentos serão apagados deste aparelho e do seu Drive.' : 'Lançamentos, categorias e orçamentos serão apagados deste aparelho. Faça um backup antes se quiser guardar.', 'Apagar tudo', true)) return;
+      if (!await confirmSheet('Apagar todos os dados?', gLinked() ? 'Lançamentos, categorias, orçamentos e metas serão apagados deste aparelho e do seu Drive.' : 'Lançamentos, categorias, orçamentos e metas serão apagados deste aparelho. Faça um backup antes se quiser guardar.', 'Apagar tudo', true)) return;
       db = freshData(); save(); render(); toast('Dados apagados');
     };
   },
@@ -1843,6 +1865,109 @@ function openCatSheet(cat, newType) {
   });
 }
 
+/* ---------- Metas ---------- */
+// Meta: { id, name, target (centavos), due ('AAAA-MM' ou ''), createdAt }.
+// Cada valor guardado é um lançamento de gasto na categoria Metas com goalId, então entra no saldo do mês.
+const goalById = id => db.goals.find(g => g.id === id);
+const goalSaved = g => db.txs.reduce((a, t) => a + (t.goalId === g.id && !t.pending ? (t.type === 'income' ? -t.amount : t.amount) : 0), 0);
+function goalsCat() {
+  let c = db.cats.find(c => c.sys === 'goals' && c.type === 'expense');
+  if (!c) { c = { id: uid(), name: 'Metas', icon: 'target', color: 'aqua', type: 'expense', budget: 0, sys: 'goals' }; db.cats.push(c); }
+  return c;
+}
+// Meses que faltam até o prazo, contando o mês atual
+function goalMonthsLeft(g) {
+  if (!g.due) return 0;
+  const [y, m] = g.due.split('-').map(Number), [cy, cm] = todayStr().split('-').map(Number);
+  return (y - cy) * 12 + (m - cm) + 1;
+}
+function goalSub(g, saved) {
+  const left = g.target - saved;
+  if (left <= 0) return 'Concluída';
+  const [dy, dm] = (g.due || '-').split('-').map(Number);
+  const due = g.due ? `até ${MONTHS_SHORT[dm - 1]}/${dy}` : '';
+  return [`faltam ${money(left)}`, due].filter(Boolean).join(' · ');
+}
+function goalRow(g) {
+  const saved = goalSaved(g), pct = g.target ? Math.max(0, saved / g.target) : 0, done = saved >= g.target;
+  return `<button class="goal" data-goal="${g.id}">
+    <div class="goal-top"><span class="n">${esc(g.name)}</span><span class="num v">${money(saved)} <span class="muted">de ${money(g.target)}</span></span></div>
+    <div class="bud-track"><div class="bud-fill" style="width:${Math.min(100, pct * 100).toFixed(1)}%;background:${done ? 'var(--in)' : 'var(--accent)'}"></div></div>
+    <div class="small muted goal-sub"><span>${goalSub(g, saved)}</span><span class="num">${Math.floor(pct * 100)}%</span></div>
+  </button>`;
+}
+
+// Meta aberta: progresso, guardar dinheiro, editar e excluir
+function openGoalSheet(g) {
+  if (!g) return;
+  const saved = goalSaved(g), left = Math.max(0, g.target - saved), ml = goalMonthsLeft(g);
+  const perMonth = left && ml > 0 ? Math.ceil(left / ml) : 0;
+  const pct = g.target ? Math.min(100, Math.max(0, saved / g.target * 100)) : 0;
+  const deps = db.txs.filter(t => t.goalId === g.id && !t.pending).sort((a, b) => b.date.localeCompare(a.date));
+  openSheet(`
+    <div class="sheet-h">
+      <button class="link" data-close>Fechar</button>
+      <h3>${esc(g.name)}</h3>
+      <button class="link" id="gEdit">Editar</button>
+    </div>
+    <div class="goal-big num">${money(saved)} <span class="muted">de ${money(g.target)}</span></div>
+    <div class="bud-track" style="margin:10px 0 6px"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${left ? 'var(--accent)' : 'var(--in)'}"></div></div>
+    <p class="small muted" style="margin:0 0 14px">${left ? goalSub(g, saved) + (perMonth ? `. Guardando ${money(perMonth)} por mês você chega lá.` : g.due && ml <= 0 ? '. O prazo já passou.' : '') : 'Meta concluída.'}</p>
+    <div class="amount-box"><span>R$</span><input id="gAmt" inputmode="numeric" placeholder="0,00" aria-label="Valor a guardar"></div>
+    <button class="btn primary block" id="gSaveAmt">Guardar</button>
+    ${deps.length ? `<div class="goal-deps"><h4>Guardado</h4>${deps.slice(0, 6).map(t => `<div class="goal-dep"><span>${dayLabel(t.date)}</span><span class="num">${t.type === 'income' ? '−' : ''}${money(t.amount)}</span></div>`).join('')}${deps.length > 6 ? `<div class="small muted" style="margin-top:6px">e mais ${deps.length - 6} em Lançamentos</div>` : ''}</div>` : ''}
+    <button class="wipe-link" id="gDel" style="margin-top:14px">Excluir meta</button>
+  `, (sheet, close) => {
+    const inp = $('#gAmt', sheet);
+    amountField(inp);
+    const doSave = () => {
+      const cents = parseAmount(inp.value);
+      if (!cents) { toast('Digite o valor'); inp.focus(); return; }
+      const c = goalsCat();
+      db.txs.push({ id: uid(), type: 'expense', amount: cents, categoryId: c.id, date: todayStr(), note: g.name, goalId: g.id, createdAt: Date.now() });
+      save(); close(); render();
+      toast(goalSaved(g) >= g.target && saved < g.target ? 'Meta concluída' : `${money(cents)} guardado`);
+    };
+    $('#gSaveAmt', sheet).onclick = doSave;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); });
+    $('#gEdit', sheet).onclick = () => { close(); setTimeout(() => openGoalEdit(g), 200); };
+    $('#gDel', sheet).onclick = async () => {
+      if (!await confirmSheet(`Excluir "${g.name}"?`, deps.length ? 'Os valores já guardados continuam em Lançamentos, na categoria Metas.' : 'Esta ação não pode ser desfeita.', 'Excluir', true)) return;
+      db.goals = db.goals.filter(x => x.id !== g.id);
+      for (const t of db.txs) if (t.goalId === g.id) delete t.goalId;
+      save(); close(); render(); toast('Meta excluída');
+    };
+  });
+}
+
+// Criar / editar meta: nome, valor e prazo (opcional)
+function openGoalEdit(g) {
+  const editing = !!g;
+  openSheet(`
+    <div class="sheet-h">
+      <button class="link" data-close>Cancelar</button>
+      <h3>${editing ? 'Editar meta' : 'Nova meta'}</h3>
+      <button class="link" id="geSave">Salvar</button>
+    </div>
+    <div class="field"><label>Nome</label><input type="text" id="geName" value="${esc(g ? g.name : '')}" maxlength="30" placeholder="Ex.: Viagem"></div>
+    <div class="field"><label>Valor da meta</label><div class="amount-box goal-amt"><span>R$</span><input id="geAmt" inputmode="numeric" placeholder="0,00" value="${g ? centsToInput(g.target) : ''}" aria-label="Valor da meta"></div></div>
+    <div class="field"><label>Prazo (opcional)</label><input type="month" id="geDue" value="${g ? g.due || '' : ''}" min="${todayStr().slice(0, 7)}"></div>
+  `, (sheet, close) => {
+    amountField($('#geAmt', sheet));
+    if (!editing) setTimeout(() => $('#geName', sheet).focus(), 260);
+    $('#geSave', sheet).onclick = () => {
+      const name = $('#geName', sheet).value.trim(), target = parseAmount($('#geAmt', sheet).value), due = $('#geDue', sheet).value;
+      if (!name) { toast('Dê um nome à meta'); $('#geName', sheet).focus(); return; }
+      if (!target) { toast('Digite o valor da meta'); $('#geAmt', sheet).focus(); return; }
+      if (editing) {
+        Object.assign(g, { name, target, due });
+        for (const t of db.txs) if (t.goalId === g.id) t.note = name;
+      } else db.goals.push({ id: uid(), name, target, due, createdAt: Date.now() });
+      save(); close(); render(); toast('Meta salva');
+    };
+  });
+}
+
 /* ---------- Planilha (CSV) ---------- */
 // Campo de CSV: aspas quando tem separador, aspas ou quebra de linha
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -1932,6 +2057,7 @@ async function importBackup(file) {
   if (!await confirmSheet('Restaurar backup?', `O backup${when} tem ${d.txs.length} lançamento(s) e ${d.cats.length} categoria(s). Ele substitui todos os dados atuais deste aparelho.`, 'Restaurar')) return;
   d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings, { lastBackup: Date.now() });
   if (!Array.isArray(d.recs)) d.recs = [];
+  if (!Array.isArray(d.goals)) d.goals = [];
   db = migrateIcons(d); runRecs(); save(); applyTheme(); render(); toast('Backup restaurado');
 }
 
