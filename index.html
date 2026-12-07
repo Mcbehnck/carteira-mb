@@ -113,7 +113,7 @@
   .yr b { font-size: 18px; }
 
   main { padding: 4px 16px 24px; max-width: 640px; margin: 0 auto; }
-  .view { animation: fade .18s ease; }
+  .view.fade { animation: fade .18s ease; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
   .card { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; }
@@ -677,7 +677,9 @@ function render() {
     monthDrag($('#mCur'));
   }
   const main = $('#main');
-  main.innerHTML = `<div class="view">${VIEWS[ui.tab]()}</div>`;
+  // Esmaecer só ao trocar de aba; trocar de mês ou salvar troca o conteúdo direto, sem piscar
+  const fade = render.lastTab !== ui.tab; render.lastTab = ui.tab;
+  main.innerHTML = `<div class="view${fade ? ' fade' : ''}">${VIEWS[ui.tab]()}</div>`;
   (BIND[ui.tab] || (() => {}))(main);
 }
 
