@@ -109,8 +109,6 @@
   .mgrid button { height: 52px; border-radius: 12px; background: var(--card); font-size: 16px; font-weight: 500; }
   .mgrid button.now { color: var(--accent); font-weight: 700; }
   .mgrid button.on { background: var(--accent); color: var(--accent-ink); }
-  .yr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .yr b { font-size: 18px; }
 
   main { padding: 4px 16px 24px; max-width: 640px; margin: 0 auto; }
   .view.fade { animation: fade .18s ease; }
@@ -122,8 +120,7 @@
   .small { font-size: 13px; }
 
   /* Resumo */
-  .balance-label { font-size: 13px; color: var(--text-2); }
-  .balance { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0 14px; }
+  .balance { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin: -4px 0 14px; }
   .io { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); padding-top: 12px; }
   .io > div + div { border-left: 1px solid var(--line); padding-left: 14px; }
   .io .lbl { font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
@@ -177,7 +174,6 @@
   .fbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fbar svg { flex: none; width: 16px; height: 16px; }
   .fgroup { margin-bottom: 16px; }
-  .fgroup > label { display: block; font-size: 13px; color: var(--text-2); margin: 0 0 6px 4px; }
   input[type=text], input[type=search], input[type=date], input[type=month], input[type=number], select, textarea {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; min-height: 44px; font-size: 16px;
   }
@@ -206,9 +202,10 @@
   .sw-fg.anim { transition: transform .45s cubic-bezier(.25,1,.5,1); }
   .sw.gone { transition: height .2s ease, opacity .2s ease; opacity: 0; }
   .tx:active { background: var(--card-2); }
-  .ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+  /* Ícone de categoria: sempre em círculo (listas, grades e painéis) */
+  .ico { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
   .ico svg { width: 20px; height: 20px; }
-  .ico.big-ico { width: 64px; height: 64px; border-radius: 18px; }
+  .ico.big-ico { width: 64px; height: 64px; }
   .ico.big-ico svg { width: 32px; height: 32px; }
   .tx .mid { flex: 1; min-width: 0; }
   .tx .t1 { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -230,12 +227,14 @@
   /* Orçamento */
   .bud { padding: 12px 0; display: block; width: 100%; text-align: left; }
   .bud + .bud { border-top: 1px solid var(--line); }
+  .bud-list { margin-top: 14px; border-top: 1px solid var(--line); }
   .bud-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .bud-top .mid { flex: 1; min-width: 0; }
   .bud-top .n { font-weight: 500; }
   .bud-top .s { font-size: 13px; color: var(--text-2); }
-  .bud-track { height: 10px; background: var(--card-2); border-radius: 5px; overflow: hidden; }
-  .bud-fill { height: 100%; border-radius: 0 5px 5px 0; }
+  /* Barras de progresso: mesma altura no Resumo, Orçamento e Metas */
+  .bud-track { height: 8px; background: var(--card-2); border-radius: 4px; overflow: hidden; }
+  .bud-fill { height: 100%; border-radius: 0 4px 4px 0; }
   .tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
   .tag.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
   .tag.crit { background: color-mix(in srgb, var(--crit) 20%, transparent); color: var(--text); }
@@ -257,10 +256,13 @@
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px 16px; border-radius: 12px; background: var(--card-2); font-weight: 600; }
   .btn.primary { background: var(--accent); color: var(--accent-ink); }
   .btn.danger { color: var(--crit); }
+  .btn.primary.crit { background: var(--crit); color: #fff; }
   .btn.block { width: 100%; }
-  .csv-month { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-  .csv-month .btn { width: 44px; padding: 0; font-size: 22px; font-weight: 400; }
-  .csv-month b { font-weight: 600; }
+  /* Linha com setas para trocar mês/ano (grade de meses e CSV) */
+  .stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .stepper .hb { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--text-2); }
+  .stepper .hb svg { width: 20px; height: 20px; }
+  .stepper b { font-weight: 600; }
   .btn:disabled { opacity: .45; }
   #evoCard .card-h { align-items: baseline; }
   .evo-leg { display: flex; gap: 12px; font-size: 13px; color: var(--text-2); margin-bottom: 12px; line-height: 16px; }
@@ -286,10 +288,10 @@
   .goal-top .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .goal-top .v { font-size: 14px; white-space: nowrap; }
   .goal-sub { display: flex; justify-content: space-between; margin-top: 6px; }
-  .goal-big { font-size: 26px; font-weight: 700; }
-  .goal-big .muted { font-size: 16px; font-weight: 500; }
+  .big-num { font-size: 26px; font-weight: 700; }
+  .big-num .muted { font-size: 16px; font-weight: 500; }
   .goal-deps { margin-top: 18px; }
-  .goal-deps h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+  .goal-deps h4, .fgroup > label { display: block; margin: 0 0 6px 4px; font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
   .goal-dep { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .link { color: var(--accent); font-weight: 600; font-size: 15px; }
@@ -380,6 +382,8 @@
   .fsheet .note-in { margin-top: 8px; }
   .fsheet .sub-btns { margin-top: 8px; }
   .fsheet .hint { text-align: center; margin: -2px 0 6px; }
+  .fsheet .msg { text-align: center; margin: 0 0 4px; }
+  .link-btn { display: block; margin: 6px auto 0; padding: 10px 16px; color: var(--text-2); font-size: 15px; font-weight: 500; }
   .fsheet .sec { margin: 14px 0 0; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
@@ -522,6 +526,8 @@ const ICONS = {
   add: '<path d="M12 5v14M5 12h14"/>',
   pencil: '<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 3 21l4.8-.8z"/><path d="m15 5 4 4"/>',
   cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
+  left: '<path d="m15 6-6 6 6 6"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
 const PICK_ICONS = ['cart','utensils','coffee','car','fuel','bus','home','bulb','droplet','phone','wifi','receipt','pill','heart','dumbbell','scissors','ticket','film','gamepad','plane','sun','bag','shirt','gift','book','cap','paw','wrench','card','bank','box','tag','cash','wallet','briefcase','trend','coins','plus'];
@@ -577,7 +583,7 @@ function dayLabel(ds) {
   const ys = `${yest.getFullYear()}-${pad(yest.getMonth() + 1)}-${pad(yest.getDate())}`;
   if (ds === t) return 'Hoje';
   if (ds === ys) return 'Ontem';
-  return `${WEEKDAYS[dt.getDay()]}, ${d} de ${MONTHS[m - 1]}` + (y !== new Date().getFullYear() ? ' de ' + y : '');
+  return `${cap(WEEKDAYS[dt.getDay()])}, ${d} de ${MONTHS[m - 1]}` + (y !== new Date().getFullYear() ? ' de ' + y : '');
 }
 // "1.234,56" / "12,5" / "12.50" -> centavos
 function parseAmount(str) {
@@ -712,12 +718,10 @@ function gConflictSheet(d, when) {
     const finish = v => { if (!done) { done = true; resolve(v); } };
     const dt = new Date(when).toLocaleDateString('pt-BR');
     openSheet(`
-      <div class="sheet-h"><h3>Qual versão usar?</h3></div>
-      <p class="muted" style="margin:0 0 16px">No Drive: ${d.txs.length} lançamento(s), salvo em ${dt}.<br>Neste aparelho: ${db.txs.length} lançamento(s).<br>A versão escolhida substitui a outra.</p>
-      <div class="btns">
-        <button class="btn" id="gKeep">Este aparelho</button>
-        <button class="btn primary" id="gUse">Drive</button>
-      </div>`, (sheet, close) => {
+      ${sheetHead('Qual versão usar?')}
+      <p class="muted msg">Drive: ${d.txs.length} lançamento(s), de ${dt}<br>Este aparelho: ${db.txs.length} lançamento(s)</p>
+      <button class="btn primary block save-btn" id="gUse">Usar a do Drive</button>
+      <button class="btn block sub-btns" id="gKeep">Manter a deste aparelho</button>`, (sheet, close) => {
       $('#gUse', sheet).onclick = () => { finish(true); close(); };
       $('#gKeep', sheet).onclick = () => { finish(false); close(); };
       sheet.parentElement.addEventListener('click', e => { if (e.target === sheet.parentElement) finish(null); });
@@ -739,16 +743,16 @@ async function gAfterLogin() {
 }
 
 async function gSignOut() {
-  if (!await confirmSheet('Sair da conta?', 'Os dados continuam neste aparelho e no seu Drive. Novas mudanças ficam só no aparelho.', 'Sair')) return;
+  if (!await confirmSheet('Sair da conta?', 'Os dados continuam no aparelho e no Drive.', 'Sair')) return;
   if (gs.token) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(gs.token), { method: 'POST', mode: 'no-cors' }).catch(() => {});
   gs = {}; gsSave(); render(); toast('Conta desconectada');
 }
 
 function gStatusText() {
   if (gBusy) return 'Salvando no Drive…';
-  if (gs.needLogin) return 'Login expirou. Entre de novo para continuar salvando.';
-  if (!navigator.onLine) return gs.dirty ? 'Sem internet. Salva quando voltar.' : 'Sem internet';
-  if (gs.err) return 'Não foi possível falar com o Drive. Tenta de novo sozinho.';
+  if (gs.needLogin) return 'Login expirou';
+  if (!navigator.onLine) return gs.dirty ? 'Sem internet · salva quando voltar' : 'Sem internet';
+  if (gs.err) return 'Erro ao salvar no Drive';
   if (gs.dirty) return 'Alterações a salvar';
   if (!gs.at) return 'Conectado';
   const m = Math.round((Date.now() - gs.at) / 60e3);
@@ -1000,16 +1004,16 @@ const VIEWS = {
     const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `
       <div class="card">
-        <div class="balance-label">Saldo do mês</div>
+        <h2>Saldo do mês</h2>
         <div class="balance num ${s.bal < 0 ? 'out' : ''}">${money(s.bal)}</div>
         <div class="io">
           <div><div class="lbl"><i style="background:var(--in)"></i>Entrou</div><div class="val num">${money(s.inc)}</div></div>
           <div><div class="lbl"><i style="background:var(--out)"></i>Saiu</div><div class="val num">${money(s.exp)}</div></div>
         </div>
       </div>
-      ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 recorrente para confirmar' : `${pend.length} recorrentes para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
-      ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">Entre de novo no Google para continuar salvando no Drive.<br><button class="act" id="goLogin" style="color:var(--accent-ink)">Entrar</button></div></div>` : ''}
-      ${backupDue ? `<div class="alerts"><div class="alert">Faz tempo que você não salva um backup.<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
+      ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 previsto para confirmar' : `${pend.length} previstos para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
+      ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">Login do Google expirou<br><button class="act" id="goLogin" style="color:var(--accent-ink)">Entrar</button></div></div>` : ''}
+      ${backupDue ? `<div class="alerts"><div class="alert">Último backup há mais de 30 dias<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
         <div class="bars" role="list">${rows.map(r => `
@@ -1047,22 +1051,20 @@ ${catBar(r, s, max)}`).join('')}</div>
     return `
       ${withB.length ? `
         <div class="card">
-          <h2>Total com limite</h2>
-          <div class="num" style="font-size:22px;font-weight:700">${money(totalS)} <span class="muted" style="font-size:15px;font-weight:500">de ${money(totalB)}</span></div>
+          <h2>Limites</h2>
+          <div class="big-num num">${money(totalS)} <span class="muted">de ${money(totalB)}</span></div>
           <div class="bud-track" style="margin-top:10px"><div class="bud-fill" style="width:${Math.min(100, totalS / totalB * 100).toFixed(1)}%;background:${totalS > totalB ? 'var(--crit)' : totalS >= totalB * .8 ? 'var(--warn)' : 'var(--accent)'}"></div></div>
-        </div>
-        <div class="card" style="padding-top:4px;padding-bottom:4px">${withB.map(c => budRow(c, byCat.get(c.id) || 0)).join('')}</div>` : `
-        <div class="card"><div class="empty" style="padding:20px 8px"><div class="big">${svgIcon('target')}</div>Defina um limite mensal para as categorias que quer controlar. Você recebe um aviso ao chegar em 80%.</div></div>`}
+          <div class="bud-list">${withB.map(c => budRow(c, byCat.get(c.id) || 0)).join('')}</div>
+        </div>` : ''}
       ${without.length ? `<div class="card"><h2>Sem limite</h2>${without.map(c => `
         <button class="row" data-bud="${c.id}">
           ${catIco(c)}
           <span class="mid">${esc(c.name)}<div class="small muted num">${money(byCat.get(c.id) || 0)} neste mês</div></span>
           <span class="link">Definir</span>
         </button>`).join('')}</div>` : ''}
-      <p class="muted small" style="margin:0 4px 14px">O limite vale para todo mês. Toque numa categoria para mudar.</p>
       <div class="card" id="goalCard">
         <div class="card-h"><h2>Metas</h2><button class="add-ico" id="newGoal" aria-label="Nova meta">${svgIcon('add')}</button></div>
-        ${db.goals.length ? db.goals.map(goalRow).join('') : `<p class="small muted" style="margin:0 0 4px">Junte dinheiro para um objetivo, como uma viagem. Cada valor guardado entra como gasto na categoria Metas.</p>`}
+        ${db.goals.length ? db.goals.map(goalRow).join('') : `<p class="small muted" style="margin:0 0 4px">Nenhuma meta ainda</p>`}
       </div>`;
   },
 
@@ -1080,13 +1082,12 @@ ${catBar(r, s, max)}`).join('')}</div>
           <button class="link" id="gOut">Sair</button>
         </div>
         ${gs.needLogin ? '<button class="btn primary block" id="gIn" style="margin-top:12px">Entrar de novo</button>' : ''}` : `
-        <p class="small muted" style="margin:0 0 12px">Guarde os dados no seu Google Drive. Se trocar ou perder o iPhone, é só entrar de novo.</p>
         <button class="btn primary block" id="gIn">Entrar com Google</button>`}
       </div>
-      <div class="card" style="padding-bottom:6px" id="recCard">
+      <div class="card" id="recCard">
         <div class="card-h"><h2>Recorrentes</h2>${addBtn('id="newRec"')}</div>
         ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(r => `<div class="sw rec-sw" data-sw="${r.id}"><button class="sw-del" aria-label="Excluir">${svgIcon('trash')}</button><div class="sw-fg">${recRowHtml(r)}</div></div>`).join('')
-          : `<p class="small muted" style="margin:0 0 10px">Salário, aluguel e assinaturas entram sozinhos no dia certo.</p>`}
+          : `<p class="small muted" style="margin:0 0 4px">Nenhum recorrente ainda</p>`}
       </div>
       <div class="card">
         <div class="card-h"><h2>Categorias</h2>${addBtn('id="newCat"')}</div>
@@ -1105,7 +1106,6 @@ ${catBar(r, s, max)}`).join('')}</div>
       </div>
       <div class="card" id="csvCard">
         <h2>Planilha</h2>
-        <p class="small muted" style="margin:0 0 12px">Lançamentos de um período em CSV, para abrir no Excel ou no Google Sheets.</p>
         <button class="btn block" id="csvBtn">Exportar CSV</button>
       </div>
       <div class="card" id="backupCard">
@@ -1271,8 +1271,8 @@ function budRow(c, spent) {
     <div class="bud-top">
       ${catIco(c)}
       <span class="mid"><div class="n">${esc(c.name)}</div>
-        <div class="s num">${money(spent)} de ${money(c.budget)} · ${pct > 1 ? 'passou ' + money(spent - c.budget) : 'restam ' + money(c.budget - spent)}</div></span>
-      ${lvl === 'crit' ? '<span class="tag crit">Estourou</span>' : lvl === 'warn' ? `<span class="tag warn">${Math.round(pct * 100)}%</span>` : `<span class="small muted num">${Math.round(pct * 100)}%</span>`}
+        <div class="s num">${money(spent)} de ${money(c.budget)}</div></span>
+      ${lvl ? `<span class="tag ${lvl} num">${Math.round(pct * 100)}%</span>` : `<span class="small muted num">${Math.round(pct * 100)}%</span>`}
     </div>
     <div class="bud-track"><div class="bud-fill" style="width:${Math.min(100, pct * 100).toFixed(1)}%;background:${fillColor}"></div></div>
   </button>`;
@@ -1366,7 +1366,7 @@ const BIND = {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
     });
     $('#wipeBtn', el).onclick = async () => {
-      if (!await confirmSheet('Apagar todos os dados?', gLinked() ? 'Lançamentos, categorias, orçamentos e metas serão apagados deste aparelho e do seu Drive.' : 'Lançamentos, categorias, orçamentos e metas serão apagados deste aparelho. Faça um backup antes se quiser guardar.', 'Apagar tudo', true)) return;
+      if (!await confirmSheet('Apagar todos os dados?', gLinked() ? 'Tudo será apagado do aparelho e do Drive.' : 'Tudo será apagado do aparelho.', 'Apagar tudo', true)) return;
       db = freshData(); save(); render(); toast('Dados apagados');
     };
   },
@@ -1548,13 +1548,9 @@ function openMonthSheet() {
     }).join('');
   };
   openSheet(`
-    <div class="yr">
-      <button class="arr btn" id="yPrev" aria-label="Ano anterior">‹</button>
-      <b id="yrLbl"></b>
-      <button class="arr btn" id="yNext" aria-label="Próximo ano">›</button>
-    </div>
+    <div class="sheet-h"><button class="hb" id="yPrev" aria-label="Ano anterior">${svgIcon('left')}</button><h3 id="yrLbl"></h3><button class="hb" id="yNext" aria-label="Próximo ano">${svgIcon('right')}</button></div>
     <div class="mgrid" id="mgrid"></div>
-    <button class="btn block" id="mNow" style="margin-top:12px">Mês atual</button>`, (sheet, close) => {
+    <button class="btn block save-btn" id="mNow">Mês atual</button>`, (sheet, close) => {
     draw(sheet);
     $('#yPrev', sheet).onclick = () => { year--; draw(sheet); };
     $('#yNext', sheet).onclick = () => { year++; draw(sheet); };
@@ -1575,11 +1571,9 @@ function confirmSheet(title, text, okLabel, danger) {
     const finish = v => { if (!done) { done = true; resolve(v); } };
     openSheet(`
       ${sheetHead(esc(title))}
-      <p class="muted" style="margin:0 0 16px;text-align:center">${esc(text)}</p>
-      <div class="btns">
-        <button class="btn" data-close>Cancelar</button>
-        <button class="btn ${danger ? 'danger' : 'primary'}" id="cOk">${esc(okLabel)}</button>
-      </div>`, (sheet, close) => {
+      ${text ? `<p class="muted msg">${esc(text)}</p>` : ''}
+      <button class="btn primary block save-btn ${danger ? 'crit' : ''}" id="cOk">${esc(okLabel)}</button>
+      <button class="link-btn" data-close>Cancelar</button>`, (sheet, close) => {
       $('#cOk', sheet).onclick = () => { finish(true); close(); };
       $$('[data-close]', sheet).forEach(b => b.addEventListener('click', () => finish(false)));
       sheet.parentElement.addEventListener('click', e => { if (e.target === sheet.parentElement) finish(false); });
@@ -1620,7 +1614,7 @@ function openTxSheet(tx) {
       : `<button class="opt-row" id="txRepRow">${svgIcon('repeat')}<span>Repetir</span><span class="v" id="txRepV"></span>${CHEV}</button>
          <div class="seg rep-seg" id="txRep" hidden>${FREQS.map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div>`}
     <button class="btn primary block save-btn" id="txSave2">${tx && tx.pending ? 'Confirmar' : 'Salvar'}</button>
-    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? 'Pular este' : 'Excluir lançamento'}</button>` : ''}
+    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? 'Pular este' : 'Excluir'}</button>` : ''}
   `, (sheet, close) => {
         const amt = $('#txAmount', sheet);
     amountField(amt);
@@ -1740,7 +1734,7 @@ function openRecSheet(rec) {
       $$('#rType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
       $$('#rFreq button', sheet).forEach(b => b.classList.toggle('on', b.dataset.freq === freq));
       $('#rAmtBox', sheet).className = 'amount-box t-' + type;
-      $('#rTitle', sheet).textContent = editing ? 'Recorrente' : (type === 'expense' ? 'Novo gasto fixo' : 'Nova receita fixa');
+      $('#rTitle', sheet).textContent = (editing ? (type === 'expense' ? 'Editar gasto fixo' : 'Editar receita fixa') : (type === 'expense' ? 'Novo gasto fixo' : 'Nova receita fixa'));
       $('#rCats', sheet).innerHTML = catGridHtml(type, catId);
       $$('[data-c]', sheet).forEach(b => b.onclick = () => { catId = b.dataset.c; paint(); });
     };
@@ -1798,7 +1792,7 @@ function openBudgetSheet(cat) {
     ${sheetHead(esc(cat.name))}
     <div style="display:flex;justify-content:center;margin:2px 0 4px">${catIco(cat).replace('class="ico"', 'class="ico big-ico"')}</div>
     <div class="amount-box"><span>R$</span><input id="bAmount" inputmode="numeric" placeholder="0,00" value="${cat.budget ? centsToInput(cat.budget) : ''}" aria-label="Limite mensal"></div>
-    <p class="muted small hint">Limite por mês · gasto em ${monthLabel(ui.month)}: <span class="num">${money(spent)}</span></p>
+    <p class="muted small hint">Limite por mês · gasto em ${monthLabel(ui.month, true)}: <span class="num">${money(spent)}</span></p>
     <button class="btn primary block save-btn" id="bSave">Salvar</button>
     ${cat.budget ? `<button class="btn danger block sub-btns" id="bClear">Remover limite</button>` : ''}
   `, (sheet, close) => {
@@ -1827,8 +1821,7 @@ function openCatSheet(cat, newType) {
       ${COLORS.map(c => `<button data-color="${c}" style="background:${colorVar(c)}" aria-label="${c}"></button>`).join('')}</div>
     <div class="icon-grid sec" id="cIcons">${PICK_ICONS.map(k => `<button data-icon="${k}" aria-label="${k}">${svgIcon(k)}</button>`).join('')}</div>
     <button class="btn primary block save-btn" id="cSave">Salvar</button>
-    ${editing ? `<button class="btn danger block sub-btns" id="cDel">Excluir categoria</button>
-      ${used ? `<p class="muted small" style="margin:8px 4px 0">${used} lançamento${used > 1 ? 's usam' : ' usa'} esta categoria. Ao excluir, ${used > 1 ? 'eles vão' : 'ele vai'} para outra categoria do mesmo tipo.</p>` : ''}` : ''}
+    ${editing ? `<button class="btn danger block sub-btns" id="cDel">Excluir</button>` : ''}
   `, (sheet, close) => {
     const paint = () => {
       const p = $('#cPrev', sheet);
@@ -1857,7 +1850,7 @@ function openCatSheet(cat, newType) {
       const others = db.cats.filter(c => c.type === cat.type && c.id !== cat.id);
       if (used && !others.length) { toast('Crie outra categoria antes de excluir esta'); return; }
       const target = others.find(c => /outr/i.test(c.name)) || others[0];
-      const msg = used ? `Os ${used} lançamento(s) vão para "${target.name}".` : 'Esta ação não pode ser desfeita.';
+      const msg = used ? `${used} lançamento(s) vão para "${target.name}".` : '';
       if (!await confirmSheet(`Excluir "${cat.name}"?`, msg, 'Excluir', true)) return;
       if (used) [...db.txs, ...db.recs].forEach(t => { if (t.categoryId === cat.id) t.categoryId = target.id; });
       db.cats = db.cats.filter(c => c.id !== cat.id);
@@ -1889,7 +1882,7 @@ function goalSub(g, saved) {
   if (left <= 0) return 'Concluída';
   const [dy, dm] = (g.due || '-').split('-').map(Number);
   const due = g.due ? `até ${MONTHS_SHORT[dm - 1]}/${dy}` : '';
-  return [`faltam ${money(left)}`, due].filter(Boolean).join(' · ');
+  return [`Faltam ${money(left)}`, due].filter(Boolean).join(' · ');
 }
 function goalRow(g) {
   const saved = goalSaved(g), pct = g.target ? Math.max(0, saved / g.target) : 0, done = saved >= g.target;
@@ -1909,14 +1902,13 @@ function openGoalSheet(g) {
   const deps = db.txs.filter(t => t.goalId === g.id && !t.pending).sort((a, b) => b.date.localeCompare(a.date));
   openSheet(`
     ${sheetHead(esc(g.name), `<button class="hb" id="gEdit" aria-label="Editar meta">${svgIcon('pencil')}</button>`)}
-    <div class="goal-big num">${money(saved)} <span class="muted">de ${money(g.target)}</span></div>
+    <div class="big-num num">${money(saved)} <span class="muted">de ${money(g.target)}</span></div>
     <div class="bud-track" style="margin:10px 0 6px"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${left ? 'var(--accent)' : 'var(--in)'}"></div></div>
-    <p class="small muted" style="margin:0 0 14px">${left ? goalSub(g, saved) + (perMonth ? `. Guardando ${money(perMonth)} por mês você chega lá.` : g.due && ml <= 0 ? '. O prazo já passou.' : '') : 'Meta concluída.'}</p>
+    <p class="small muted" style="margin:0 0 14px">${left ? goalSub(g, saved) + (perMonth ? ` · <span class="num">${money(perMonth)}</span>/mês` : g.due && ml <= 0 ? ' · prazo passou' : '') : 'Meta concluída'}</p>
     <div class="amount-box"><span>R$</span><input id="gAmt" inputmode="numeric" placeholder="0,00" aria-label="Valor a guardar"></div>
-    <p class="muted small hint">Entra como gasto de hoje na categoria Metas</p>
     <button class="btn primary block save-btn" id="gSaveAmt">Guardar</button>
     ${deps.length ? `<div class="goal-deps"><h4>Guardado</h4>${deps.slice(0, 6).map(t => `<div class="goal-dep"><span>${dayLabel(t.date)}</span><span class="num">${t.type === 'income' ? '−' : ''}${money(t.amount)}</span></div>`).join('')}${deps.length > 6 ? `<div class="small muted" style="margin-top:6px">e mais ${deps.length - 6} em Lançamentos</div>` : ''}</div>` : ''}
-    <button class="btn danger block sub-btns" id="gDel">Excluir meta</button>
+    <button class="btn danger block sub-btns" id="gDel">Excluir</button>
   `, (sheet, close) => {
     const inp = $('#gAmt', sheet);
     amountField(inp);
@@ -1994,7 +1986,7 @@ function openCsvSheet() {
       <div class="seg">
         ${[['month', 'Mês'], ['range', 'Datas'], ['all', 'Tudo']].map(([k, l]) => `<button data-cper="${k}" class="${per === k ? 'on' : ''}">${l}</button>`).join('')}
       </div>
-      ${per === 'month' ? `<div class="csv-month"><button class="btn" id="csvPrev" aria-label="Mês anterior">‹</button><b>${cap(monthLabel(ym))}</b><button class="btn" id="csvNext" aria-label="Próximo mês">›</button></div>` : ''}
+      ${per === 'month' ? `<div class="stepper"><button class="hb" id="csvPrev" aria-label="Mês anterior">${svgIcon('left')}</button><b>${cap(monthLabel(ym))}</b><button class="hb" id="csvNext" aria-label="Próximo mês">${svgIcon('right')}</button></div>` : ''}
       ${per === 'range' ? `
         <label class="opt-row date-row">${svgIcon('calendar')}<span>De</span><span class="v">${from ? dateLabel(from) : 'Início'}</span>${CHEV}<input type="date" id="csvFrom" value="${from}" aria-label="De"></label>
         <label class="opt-row date-row">${svgIcon('calendar')}<span>Até</span><span class="v">${to ? dateLabel(to) : 'Hoje'}</span>${CHEV}<input type="date" id="csvTo" value="${to}" aria-label="Até"></label>` : ''}
@@ -2054,7 +2046,7 @@ async function importBackup(file) {
     && d.txs.every(t => t && t.id && Number.isInteger(t.amount) && /^\d{4}-\d{2}-\d{2}$/.test(t.date));
   if (!ok) { toast('Este arquivo não é um backup do app'); return; }
   const when = parsed.exportedAt ? ' de ' + new Date(parsed.exportedAt).toLocaleDateString('pt-BR') : '';
-  if (!await confirmSheet('Restaurar backup?', `O backup${when} tem ${d.txs.length} lançamento(s) e ${d.cats.length} categoria(s). Ele substitui todos os dados atuais deste aparelho.`, 'Restaurar')) return;
+  if (!await confirmSheet('Restaurar backup?', `Backup${when} com ${d.txs.length} lançamento(s). Substitui os dados atuais.`, 'Restaurar')) return;
   d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings, { lastBackup: Date.now() });
   if (!Array.isArray(d.recs)) d.recs = [];
   if (!Array.isArray(d.goals)) d.goals = [];
