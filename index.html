@@ -268,10 +268,10 @@
   /* Abertura: cifrão saindo da carteira */
   .splash {
     position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
-    background: linear-gradient(#3b8ff0, #1b64be);
+    background: var(--bg);
     animation: spOut .3s ease-in 1.15s forwards;
   }
-  .splash svg { width: 132px; height: auto; overflow: visible; margin-top: -40px; }
+  .splash svg { color: var(--accent); width: 132px; height: auto; overflow: visible; margin-top: -40px; }
   .splash .sp-wallet { transform-box: fill-box; transform-origin: center; animation: spIn .3s cubic-bezier(.2,.9,.3,1.2) both; }
   .splash .sp-coin { animation: spRise .5s cubic-bezier(.3,1.45,.5,1) .25s both; }
   .splash .sp-pop { transform-box: fill-box; transform-origin: center; animation: spPop .3s ease-out .62s both; }
@@ -284,7 +284,7 @@
 </head>
 <body>
 <div class="splash" id="splash" aria-hidden="true">
-  <svg viewBox="-2 -16 28 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <svg viewBox="-2 -16 28 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <defs><clipPath id="spClip"><rect x="-10" y="-30" width="44" height="32"/></clipPath></defs>
     <g clip-path="url(#spClip)"><g class="sp-coin"><g class="sp-pop">
       <g transform="translate(5.4 -13.4) scale(.55)" stroke-width="3.6"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></g>
