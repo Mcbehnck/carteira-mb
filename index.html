@@ -199,9 +199,8 @@
   .sw:not(.act) .sw-del { visibility: hidden; }
   .sw-del { position: absolute; top: 0; right: 0; bottom: 0; width: 80px; display: grid; place-items: center; color: #fff; }
   .sw-del svg { width: 24px; height: 24px; transition: transform .12s ease; }
-  /* Toque na lixeira: caixa escurece e o ícone encolhe, mostrando que o toque contou */
-  .sw-del { transition: background-color .12s ease; touch-action: manipulation; }
-  .sw-del.press { background: color-mix(in srgb, var(--crit) 70%, #000); }
+  /* Toque na lixeira: o ícone encolhe um pouco, mostrando que o toque contou (a caixa fica no mesmo vermelho) */
+  .sw-del { touch-action: manipulation; }
   .sw-del.press svg { transform: scale(.82); }
   .sw-fg { position: relative; background: var(--card); touch-action: pan-y; }
   .sw-fg.anim { transition: transform .45s cubic-bezier(.25,1,.5,1); }
