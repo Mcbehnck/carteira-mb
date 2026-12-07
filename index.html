@@ -1905,18 +1905,15 @@ function openGoalSheet(g) {
   const pct = g.target ? Math.min(100, Math.max(0, saved / g.target * 100)) : 0;
   const deps = db.txs.filter(t => t.goalId === g.id && !t.pending).sort((a, b) => b.date.localeCompare(a.date));
   openSheet(`
-    <div class="sheet-h">
-      <button class="link" data-close>Fechar</button>
-      <h3>${esc(g.name)}</h3>
-      <button class="link" id="gEdit">Editar</button>
-    </div>
+    <div class="sheet-h" style="justify-content:center"><h3>${esc(g.name)}</h3></div>
     <div class="goal-big num">${money(saved)} <span class="muted">de ${money(g.target)}</span></div>
     <div class="bud-track" style="margin:10px 0 6px"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${left ? 'var(--accent)' : 'var(--in)'}"></div></div>
     <p class="small muted" style="margin:0 0 14px">${left ? goalSub(g, saved) + (perMonth ? `. Guardando ${money(perMonth)} por mês você chega lá.` : g.due && ml <= 0 ? '. O prazo já passou.' : '') : 'Meta concluída.'}</p>
     <div class="amount-box"><span>R$</span><input id="gAmt" inputmode="numeric" placeholder="0,00" aria-label="Valor a guardar"></div>
     <button class="btn primary block" id="gSaveAmt">Guardar</button>
     ${deps.length ? `<div class="goal-deps"><h4>Guardado</h4>${deps.slice(0, 6).map(t => `<div class="goal-dep"><span>${dayLabel(t.date)}</span><span class="num">${t.type === 'income' ? '−' : ''}${money(t.amount)}</span></div>`).join('')}${deps.length > 6 ? `<div class="small muted" style="margin-top:6px">e mais ${deps.length - 6} em Lançamentos</div>` : ''}</div>` : ''}
-    <button class="wipe-link" id="gDel" style="margin-top:14px">Excluir meta</button>
+    <button class="btn block" id="gEdit" style="margin-top:18px">Editar meta</button>
+    <button class="wipe-link" id="gDel" style="margin-top:8px">Excluir meta</button>
   `, (sheet, close) => {
     const inp = $('#gAmt', sheet);
     amountField(inp);
@@ -1944,14 +1941,11 @@ function openGoalSheet(g) {
 function openGoalEdit(g) {
   const editing = !!g;
   openSheet(`
-    <div class="sheet-h">
-      <button class="link" data-close>Cancelar</button>
-      <h3>${editing ? 'Editar meta' : 'Nova meta'}</h3>
-      <button class="link" id="geSave">Salvar</button>
-    </div>
+    <div class="sheet-h" style="justify-content:center"><h3>${editing ? 'Editar meta' : 'Nova meta'}</h3></div>
     <div class="field"><label>Nome</label><input type="text" id="geName" value="${esc(g ? g.name : '')}" maxlength="30" placeholder="Ex.: Viagem"></div>
     <div class="field"><label>Valor da meta</label><div class="amount-box goal-amt"><span>R$</span><input id="geAmt" inputmode="numeric" placeholder="0,00" value="${g ? centsToInput(g.target) : ''}" aria-label="Valor da meta"></div></div>
     <div class="field"><label>Prazo (opcional)</label><input type="month" id="geDue" value="${g ? g.due || '' : ''}" min="${todayStr().slice(0, 7)}"></div>
+    <button class="btn primary block" id="geSave" style="margin-top:6px">Salvar</button>
   `, (sheet, close) => {
     amountField($('#geAmt', sheet));
     if (!editing) setTimeout(() => $('#geName', sheet).focus(), 260);
