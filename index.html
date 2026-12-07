@@ -146,12 +146,15 @@
   .alert .sub { display: block; font-size: 13px; color: var(--text-2); margin-top: 2px; }
   .alert .act { display: inline-block; margin-top: 10px; padding: 8px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--tone); color: #17171a; }
   .alerts { margin-bottom: 4px; }
-  /* Barra do limite do orçamento (abaixo da barra de participação) */
-  .lim { display: grid; grid-template-columns: auto 1fr 40px; align-items: center; gap: 8px; margin-top: 7px; }
-  .lim .k { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
-  .lim .lt { height: 5px; background: var(--card-2); border-radius: 3px; overflow: hidden; }
-  .lim .lf { height: 100%; border-radius: 3px; min-width: 3px; }
-  .lim .p { font-size: 12px; font-weight: 600; text-align: right; }
+  /* Limite do orçamento no Resumo */
+  .ring-row { display: flex; align-items: center; gap: 12px; }
+  .ring-row .mid { flex: 1; min-width: 0; }
+  .ring { position: relative; flex: none; width: 36px; height: 36px; display: grid; place-items: center; }
+  .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 3.5; }
+  .ring .rt { stroke: var(--card-2); }
+  .ring .rf { stroke: currentColor; stroke-linecap: round; }
+  .ring b { font-size: 11px; font-weight: 700; color: var(--text); }
 
   /* Lista */
   .search { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -540,6 +543,33 @@ function render() {
 // Cor da barra quando a categoria chega perto ou passa do limite
 const limColor = r => !(r.cat.budget > 0) ? '' : r.v > r.cat.budget ? 'var(--crit)' : r.v >= r.cat.budget * .8 ? 'var(--warn)' : '';
 
+// Linha de categoria no Resumo; com limite, um anel à direita mostra a % do limite
+function catBar(r, s, max) {
+  const share = Math.round(r.v / s.exp * 100);
+  const has = r.cat.budget > 0;
+  const lp = has ? r.v / r.cat.budget : 0;
+  const lc = limColor(r) || 'var(--in)';
+  const name = `<span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(r.cat.name)}</span></span>`;
+  const aria = `${esc(r.cat.name)}: ${money(r.v)}, ${share}% dos gastos${has ? `, ${Math.round(lp * 100)}% do limite` : ''}`;
+  if (has) {
+    const R = 15, C = 2 * Math.PI * R, f = Math.min(1, lp);
+    return `<button class="bar-row ring-row" role="listitem" data-cat="${esc(r.id)}" aria-label="${aria}">
+      <div class="mid">
+        <div class="bar-top">${name}<span class="v num">${money(r.v)}<small>${share}%</small></span></div>
+        <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
+      </div>
+      <span class="ring" style="color:${lc}">
+        <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="${R}" class="rt"/><circle cx="18" cy="18" r="${R}" class="rf" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg>
+        <b class="num">${Math.round(lp * 100)}</b>
+      </span>
+    </button>`;
+  }
+  return `<button class="bar-row" role="listitem" data-cat="${esc(r.id)}" aria-label="${aria}">
+    <div class="bar-top">${name}<span class="v num">${money(r.v)}<small>${share}%</small></span></div>
+    <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
+  </button>`;
+}
+
 const VIEWS = {
   resumo() {
     const txs = monthTxs(ui.month);
@@ -561,18 +591,7 @@ const VIEWS = {
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
         <div class="bars" role="list">${rows.map(r => `
-          <button class="bar-row" role="listitem" data-cat="${esc(r.id)}" aria-label="${esc(r.cat.name)}: ${money(r.v)}, ${Math.round(r.v / s.exp * 100)}% dos gastos">
-            <div class="bar-top">
-              <span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(r.cat.name)}</span></span>
-              <span class="v num">${money(r.v)}<small>${Math.round(r.v / s.exp * 100)}%</small></span>
-            </div>
-            <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
-            ${r.cat.budget > 0 ? `<div class="lim" aria-label="${Math.round(r.v / r.cat.budget * 100)}% do limite de ${money(r.cat.budget)}">
-              <span class="k">Limite</span>
-              <div class="lt"><div class="lf" style="width:${Math.min(100, r.v / r.cat.budget * 100).toFixed(1)}%;background:${limColor(r) || 'var(--in)'}"></div></div>
-              <span class="p num" style="color:${limColor(r) || 'var(--text-2)'}">${Math.round(r.v / r.cat.budget * 100)}%</span>
-            </div>` : ''}
-          </button>`).join('')}</div>
+${catBar(r, s, max)}`).join('')}</div>
       </div>` : ''}`;
   },
 
