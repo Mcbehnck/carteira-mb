@@ -152,7 +152,18 @@
 
   /* Lista */
   .search { display: flex; gap: 8px; margin-bottom: 10px; }
-  .search input { flex: 1; }
+  .search .q { position: relative; flex: 1; }
+  .search .q svg { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--text-2); pointer-events: none; }
+  .search .q input { padding-left: 38px; }
+  .fbtn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--text-2); }
+  .fbtn svg { width: 20px; height: 20px; }
+  .fbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .fbar { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -2px 0 10px; font-size: 14px; color: var(--accent); font-weight: 600; }
+  .fbar button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, var(--card)); color: inherit; max-width: 100%; }
+  .fbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fbar svg { flex: none; width: 16px; height: 16px; }
+  .fgroup { margin-bottom: 16px; }
+  .fgroup > label { display: block; font-size: 13px; color: var(--text-2); margin: 0 0 6px 4px; }
   input[type=text], input[type=search], input[type=date], input[type=number], select, textarea {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; min-height: 44px; font-size: 16px;
   }
@@ -163,7 +174,8 @@
   .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
   .filters .full { grid-column: 1 / -1; }
-  .day { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 14px 4px 6px; display: flex; justify-content: space-between; }
+  .day { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 14px 4px 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .day .dt { font-weight: 500; }
   .tx-list { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
   .tx { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; text-align: left; }
   .tx + .tx { border-top: 1px solid var(--line); }
@@ -179,7 +191,8 @@
   .empty { text-align: center; color: var(--text-2); padding: 36px 16px; }
   .empty .big { margin-bottom: 8px; color: var(--text-2); }
   .empty .big svg { width: 36px; height: 36px; }
-  .totals { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-2); margin: 0 4px 4px; }
+  .totals { display: flex; justify-content: center; gap: 18px; font-size: 14px; color: var(--text-2); margin: 0 4px 4px; }
+  .totals b { font-weight: 600; }
 
   /* Orçamento */
   .bud { padding: 12px 0; display: block; width: 100%; text-align: left; }
@@ -372,6 +385,8 @@ const ICONS = {
   tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  filter: '<path d="M3 6h18M6 12h12M10 18h4"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
@@ -555,26 +570,13 @@ const VIEWS = {
   },
 
   lista() {
-    const expCats = db.cats.filter(c => ui.fType === 'all' || c.type === ui.fType);
+    const fl = filterLabel();
     return `
-      <div class="search"><input type="search" id="q" placeholder="Buscar nota, categoria ou valor" value="${esc(ui.q)}" autocomplete="off"></div>
-      <div class="chips">
-        ${[['all', 'Todos'], ['expense', 'Gastos'], ['income', 'Receitas']].map(([k, l]) => `<button class="chip ${ui.fType === k ? 'on' : ''}" data-ftype="${k}">${l}</button>`).join('')}
+      <div class="search">
+        <div class="q">${svgIcon('search')}<input type="search" id="q" placeholder="Buscar" value="${esc(ui.q)}" autocomplete="off" aria-label="Buscar nota, categoria ou valor"></div>
+        <button class="fbtn ${fl ? 'on' : ''}" id="fBtn" aria-label="Filtros">${svgIcon('filter')}</button>
       </div>
-      <div class="filters">
-        <select id="fCat" aria-label="Categoria">
-          <option value="">Todas as categorias</option>
-          ${expCats.map(c => `<option value="${c.id}" ${ui.fCat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
-        </select>
-        <select id="fPeriod" aria-label="Período">
-          <option value="month" ${ui.fPeriod === 'month' ? 'selected' : ''}>Mês selecionado</option>
-          <option value="all" ${ui.fPeriod === 'all' ? 'selected' : ''}>Todo o período</option>
-          <option value="range" ${ui.fPeriod === 'range' ? 'selected' : ''}>Escolher datas</option>
-        </select>
-        ${ui.fPeriod === 'range' ? `
-          <input type="date" id="fFrom" value="${ui.fFrom}" aria-label="De">
-          <input type="date" id="fTo" value="${ui.fTo}" aria-label="Até">` : ''}
-      </div>
+      ${fl ? `<div class="fbar"><button id="fClear" aria-label="Limpar filtros"><span>${esc(fl)}</span>${svgIcon('x')}</button></div>` : ''}
       <div id="results">${listResults()}</div>`;
   },
 
@@ -654,11 +656,16 @@ function listResults() {
   for (const t of list) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
   if (!list.length) return `<div class="empty"><div class="big">${svgIcon('search')}</div>${db.txs.length ? 'Nada encontrado com esses filtros.' : 'Nenhum lançamento ainda.<br>Toque em <b>+</b> para começar.'}</div>`;
   return `
-    <div class="totals num"><span>${list.length} lançamento${list.length > 1 ? 's' : ''}</span>
-      <span>${ui.fType !== 'expense' ? `<span class="in">+${money(s.inc)}</span> ` : ''}${ui.fType !== 'income' ? `<span class="out">−${money(s.exp)}</span>` : ''}</span></div>
-    ${[...groups.entries()].map(([d, ts]) => `
-      <div class="day"><span>${dayLabel(d)}</span></div>
-      <div class="tx-list">${ts.map(txRow).join('')}</div>`).join('')}`;
+    <div class="totals num">
+      ${ui.fType !== 'expense' ? `<span>Entrou <b class="in">${money(s.inc)}</b></span>` : ''}
+      ${ui.fType !== 'income' ? `<span>Saiu <b class="out">${money(s.exp)}</b></span>` : ''}
+    </div>
+    ${[...groups.entries()].map(([d, ts]) => {
+      const out = sums(ts).exp;
+      return `
+      <div class="day"><span>${dayLabel(d)}</span>${out ? `<span class="dt num">−${money(out)}</span>` : ''}</div>`
+      + `<div class="tx-list">${ts.map(txRow).join('')}</div>`;
+    }).join('')}`;
 }
 function bindResults(el) {
   $$('[data-tx]', el).forEach(b => b.onclick = () => openTxSheet(db.txs.find(x => x.id === b.dataset.tx)));
@@ -736,21 +743,9 @@ const BIND = {
       ui.q = q.value;
       const r = $('#results', el); r.innerHTML = listResults(); bindResults(r);
     };
-    $$('[data-ftype]', el).forEach(b => b.onclick = () => {
-      ui.fType = b.dataset.ftype;
-      const c = catById(ui.fCat);
-      if (c && ui.fType !== 'all' && c.type !== ui.fType) ui.fCat = '';
-      render();
-    });
-    $('#fCat', el).onchange = e => { ui.fCat = e.target.value; render(); };
-    $('#fPeriod', el).onchange = e => {
-      ui.fPeriod = e.target.value;
-      if (ui.fPeriod === 'range' && !ui.fFrom) { ui.fFrom = ui.month + '-01'; ui.fTo = todayStr(); }
-      render();
-    };
-    const f = $('#fFrom', el), t = $('#fTo', el);
-    if (f) f.onchange = () => { ui.fFrom = f.value; render(); };
-    if (t) t.onchange = () => { ui.fTo = t.value; render(); };
+    $('#fBtn', el).onclick = openFilterSheet;
+    const fc = $('#fClear', el);
+    if (fc) fc.onclick = () => { clearFilters(); render(); };
     bindResults(el);
   },
   orcamento(el) {
@@ -803,6 +798,65 @@ function openSheet(html, mount) {
   $$('[data-close]', sheet).forEach(b => b.onclick = close);
   if (mount) mount(sheet, close);
   return close;
+}
+
+// Filtros da aba Lançamentos
+const fmtShort = ds => { const [, m, d] = ds.split('-'); return `${d}/${m}`; };
+function filterLabel() {
+  const parts = [];
+  const c = catById(ui.fCat);
+  if (c) parts.push(c.name);
+  else if (ui.fType !== 'all') parts.push(ui.fType === 'expense' ? 'Gastos' : 'Receitas');
+  if (ui.fPeriod === 'all') parts.push('Todo o período');
+  if (ui.fPeriod === 'range') parts.push(`${ui.fFrom ? fmtShort(ui.fFrom) : '...'} a ${ui.fTo ? fmtShort(ui.fTo) : '...'}`);
+  return parts.join(' · ');
+}
+function clearFilters() { Object.assign(ui, { fType: 'all', fCat: '', fPeriod: 'month' }); }
+function openFilterSheet() {
+  const draw = sheet => {
+    const cats = db.cats.filter(c => ui.fType === 'all' || c.type === ui.fType);
+    $('#fBody', sheet).innerHTML = `
+      <div class="fgroup"><label>Tipo</label><div class="seg">
+        ${[['all', 'Todos'], ['expense', 'Gastos'], ['income', 'Receitas']].map(([k, l]) => `<button data-ftype="${k}" class="${ui.fType === k ? 'on' : ''}">${l}</button>`).join('')}
+      </div></div>
+      <div class="fgroup"><label for="fCat">Categoria</label>
+        <select id="fCat"><option value="">Todas</option>
+          ${cats.map(c => `<option value="${c.id}" ${ui.fCat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+        </select></div>
+      <div class="fgroup"><label>Período</label><div class="seg">
+        ${[['month', 'Mês'], ['all', 'Tudo'], ['range', 'Datas']].map(([k, l]) => `<button data-fper="${k}" class="${ui.fPeriod === k ? 'on' : ''}">${l}</button>`).join('')}
+      </div>
+      ${ui.fPeriod === 'range' ? `<div class="two" style="margin-top:8px">
+        <input type="date" id="fFrom" value="${ui.fFrom}" aria-label="De">
+        <input type="date" id="fTo" value="${ui.fTo}" aria-label="Até"></div>` : ''}
+      </div>`;
+    const upd = () => { render(); draw(sheet); };
+    $$('[data-ftype]', sheet).forEach(b => b.onclick = () => {
+      ui.fType = b.dataset.ftype;
+      const c = catById(ui.fCat);
+      if (c && ui.fType !== 'all' && c.type !== ui.fType) ui.fCat = '';
+      upd();
+    });
+    $('#fCat', sheet).onchange = e => { ui.fCat = e.target.value; upd(); };
+    $$('[data-fper]', sheet).forEach(b => b.onclick = () => {
+      ui.fPeriod = b.dataset.fper;
+      if (ui.fPeriod === 'range' && !ui.fFrom) { ui.fFrom = ui.month + '-01'; ui.fTo = todayStr(); }
+      upd();
+    });
+    const f = $('#fFrom', sheet), t = $('#fTo', sheet);
+    if (f) f.onchange = () => { ui.fFrom = f.value; render(); };
+    if (t) t.onchange = () => { ui.fTo = t.value; render(); };
+  };
+  openSheet(`
+    <div class="sheet-h"><h3>Filtros</h3></div>
+    <div id="fBody"></div>
+    <div class="btns">
+      <button class="btn" id="fReset">Limpar</button>
+      <button class="btn primary" data-close>Pronto</button>
+    </div>`, sheet => {
+    draw(sheet);
+    $('#fReset', sheet).onclick = () => { clearFilters(); render(); draw(sheet); };
+  });
 }
 
 // Grade de meses: escolhe qualquer mês com um toque
