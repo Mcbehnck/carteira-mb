@@ -371,16 +371,20 @@
   .splash {
     position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
     background: var(--bg);
-    animation: spOut .3s ease-in 1.15s forwards;
+    animation: spOut .3s ease-in 1.3s forwards;
   }
   .splash svg { color: var(--accent); width: 132px; height: auto; overflow: visible; margin-top: -40px; }
-  .splash .sp-wallet { transform-box: fill-box; transform-origin: center; animation: spIn .3s cubic-bezier(.2,.9,.3,1.2) both; }
-  .splash .sp-coin { animation: spRise .5s cubic-bezier(.3,1.45,.5,1) .25s both; }
-  .splash .sp-pop { transform-box: fill-box; transform-origin: center; animation: spPop .3s ease-out .62s both; }
+  .splash .sp-wallet { transform-box: fill-box; transform-origin: 50% 100%; animation: spIn .3s cubic-bezier(.2,.9,.3,1.2) both, spBump .28s ease-out .93s; }
+  .splash .sp-coin { animation: spDrop .75s .2s both; }
   .splash.skip { animation: spOut .2s ease-in forwards; }
   @keyframes spIn { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
-  @keyframes spRise { from { transform: translateY(17px); } to { transform: translateY(0); } }
-  @keyframes spPop { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes spDrop {
+    0% { opacity: 0; transform: translateY(-5px); animation-timing-function: cubic-bezier(.2,.8,.3,1); }
+    35% { opacity: 1; transform: translateY(0); }
+    55% { transform: translateY(0); animation-timing-function: cubic-bezier(.55,0,.9,.5); }
+    100% { opacity: 1; transform: translateY(13px); }
+  }
+  @keyframes spBump { 0% { transform: none; } 40% { transform: scale(1.06, .93); } 100% { transform: none; } }
   @keyframes spOut { to { opacity: 0; visibility: hidden; } }
 </style>
 </head>
@@ -388,14 +392,14 @@
 <div class="splash" id="splash" aria-hidden="true">
   <svg viewBox="-2 -16 28 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <defs><clipPath id="spClip"><rect x="-10" y="-30" width="44" height="32"/></clipPath></defs>
-    <g clip-path="url(#spClip)"><g class="sp-coin"><g class="sp-pop">
-      <g transform="translate(5.4 -13.4) scale(.55)" stroke-width="3.6"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></g>
-    </g></g></g>
+    <g clip-path="url(#spClip)"><g class="sp-coin">
+      <g transform="translate(7.44 -9.6) scale(.38)" stroke-width="5.2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></g>
+    </g></g>
     <g class="sp-wallet"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></g>
   </svg>
 </div>
 <script>
-  // Abertura: some sozinha em ~1,5 s; um toque pula. Sem animação se o iPhone pede menos movimento.
+  // Abertura: some sozinha em ~1,6 s; um toque pula. Sem animação se o iPhone pede menos movimento.
   (function () {
     var sp = document.getElementById('splash');
     var skip = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]novo/.test(location.search);
