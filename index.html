@@ -76,18 +76,12 @@
     font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  /* A página rola dentro de #scroller: assim a barra de rolagem do sistema fica escondida
-     e o app desenha a própria, fina e à esquerda (#sbar) */
+  /* A página rola dentro de #scroller: assim a barra de rolagem do sistema fica escondida */
   #scroller {
     position: fixed; inset: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
     scrollbar-width: none; padding-bottom: calc(64px + var(--safe-b));
   }
   #scroller::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  #sbar {
-    position: fixed; left: 2px; top: 0; z-index: 30; width: 3px; border-radius: 2px;
-    background: var(--text); opacity: 0; pointer-events: none; transition: opacity .3s;
-  }
-  #sbar.show { opacity: .35; transition: opacity .1s; }
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; border: 0; background: none; padding: 0; }
   .num { font-variant-numeric: tabular-nums; }
@@ -384,7 +378,6 @@
 </header>
 <main id="main"></main>
 </div>
-<div id="sbar" aria-hidden="true"></div>
 
 <nav class="tabs" id="tabs">
   <button data-tab="resumo" aria-label="Resumo">
@@ -1529,25 +1522,8 @@ $('#addBtn').onclick = () => openTxSheet(null);
 if (new URLSearchParams(location.search).has('novo')) setTimeout(() => openTxSheet(null), 300);
 
 
-// Rolagem: volta ao topo e indicador próprio, pequeno e à esquerda
+// Rolagem: volta ao topo (a página rola dentro de #scroller, sem barra visível)
 function toTop() { $('#scroller').scrollTop = 0; }
-(function () {
-  const sc = $('#scroller'), bar = $('#sbar');
-  let hideT;
-  const paint = () => {
-    const vh = sc.clientHeight, total = sc.scrollHeight;
-    if (total <= vh + 1) { bar.classList.remove('show'); return; }
-    const top0 = $('header').offsetHeight + 4;          // corre entre o cabeçalho e a barra de abas
-    const area = vh - top0 - $('#tabs').offsetHeight - 8;
-    const h = Math.max(24, Math.min(60, area * vh / total * .5));
-    const y = top0 + (area - h) * (sc.scrollTop / (total - vh));
-    bar.style.height = h + 'px';
-    bar.style.transform = `translateY(${y}px)`;
-    bar.classList.add('show');
-    clearTimeout(hideT); hideT = setTimeout(() => bar.classList.remove('show'), 700);
-  };
-  sc.addEventListener('scroll', paint, { passive: true });
-})();
 
 if (runRecs()) save();                                     // lançamentos recorrentes que venceram
 render();
