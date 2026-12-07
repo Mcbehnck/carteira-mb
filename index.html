@@ -89,13 +89,20 @@
     padding: calc(var(--safe-t) + 10px) 16px 8px;
   }
   .h-row { display: flex; align-items: center; justify-content: center; min-height: 36px; }
-  h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: -.01em; text-align: center; }
-  /* Faixa de meses: anterior | atual | próximo */
-  .months { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-top: 2px; }
-  .months button { height: 34px; font-size: 14px; color: var(--text-2); padding: 0 6px; }
-  .months .prev { justify-self: end; } .months .next { justify-self: start; }
-  .months .cur { font-size: 15px; font-weight: 600; color: var(--text); padding: 0 14px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); min-width: 120px; }
-  .months .cur.away { color: var(--accent); }
+  h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
+  /* Seletor de mês: setas grandes nas pontas, mês no meio abre a grade */
+  .months { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; }
+  .months .arr { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--accent); }
+  .months .arr:active, .months .cur:active { background: var(--card-2); }
+  .months .arr svg { width: 22px; height: 22px; }
+  .months .cur { height: 44px; min-width: 170px; padding: 0 16px; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 16px; font-weight: 600; line-height: 44px; text-align: center; white-space: nowrap; }
+  .months .cur .y { color: var(--text-2); font-weight: 500; }
+  .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mgrid button { height: 52px; border-radius: 12px; background: var(--card); font-size: 16px; font-weight: 500; }
+  .mgrid button.now { color: var(--accent); font-weight: 700; }
+  .mgrid button.on { background: var(--accent); color: var(--accent-ink); }
+  .yr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .yr b { font-size: 18px; }
 
   main { padding: 4px 16px 24px; max-width: 640px; margin: 0 auto; }
   .view { animation: fade .18s ease; }
@@ -129,10 +136,13 @@
   .fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 3px; }
 
   /* Alertas */
-  .alert { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; font-size: 14px; background: var(--card-2); }
+  .alert { --tone: var(--warn); display: block; width: 100%; text-align: center; padding: 14px 16px; border-radius: 16px; margin-bottom: 10px; font-size: 15px; line-height: 1.35;
+    background: color-mix(in srgb, var(--tone) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); }
+  .alert.crit { --tone: var(--crit); }
   .alert b { font-weight: 600; }
-  .alert.warn { border-left: 4px solid var(--warn); }
-  .alert.crit { border-left: 4px solid var(--crit); }
+  .alert .sub { display: block; font-size: 13px; color: var(--text-2); margin-top: 2px; }
+  .alert .act { display: inline-block; margin-top: 10px; padding: 8px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--tone); color: #17171a; }
+  .alerts { margin-bottom: 4px; }
 
   /* Lista */
   .search { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -393,19 +403,18 @@ function render() {
   $('#title').textContent = TITLES[ui.tab];
   $$('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   const showMonth = ui.tab === 'resumo' || ui.tab === 'orcamento' || (ui.tab === 'lista' && ui.fPeriod === 'month');
-  const curMonth = todayStr().slice(0, 7);
-  const prevM = shiftMonth(ui.month, -1), nextM = shiftMonth(ui.month, 1);
-  const shortM = ym => { const [y, m] = ym.split('-').map(Number); return MONTHS_SHORT[m - 1] + (y !== new Date().getFullYear() ? ' ' + y : ''); };
+  const CHEV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const [cy, cm] = ui.month.split('-').map(Number);
   $('#hright').innerHTML = showMonth ? `
     <div class="months">
-      <button class="prev" id="mPrev" aria-label="Mês anterior">‹ ${shortM(prevM)}</button>
-      <button class="cur ${ui.month !== curMonth ? 'away' : ''}" id="mCur" aria-label="${ui.month !== curMonth ? 'Voltar para o mês atual' : 'Mês atual'}">${monthLabel(ui.month, true)}</button>
-      <button class="next" id="mNext" aria-label="Próximo mês">${shortM(nextM)} ›</button>
+      <button class="arr" id="mPrev" aria-label="Mês anterior">${CHEV('M15 5l-7 7 7 7')}</button>
+      <button class="cur" id="mCur" aria-label="Escolher mês">${MONTHS[cm - 1]} <span class="y">${cy}</span></button>
+      <button class="arr" id="mNext" aria-label="Próximo mês">${CHEV('M9 5l7 7-7 7')}</button>
     </div>` : '';
   if (showMonth) {
     $('#mPrev').onclick = () => goMonth(-1);
     $('#mNext').onclick = () => goMonth(1);
-    $('#mCur').onclick = () => { if (ui.month !== curMonth) { ui.month = curMonth; render(); } };
+    $('#mCur').onclick = openMonthSheet;
   }
   const main = $('#main');
   main.innerHTML = `<div class="view">${VIEWS[ui.tab]()}</div>`;
@@ -430,14 +439,13 @@ const VIEWS = {
           <div><div class="lbl"><i style="background:var(--out)"></i>Saiu</div><div class="val num">${money(s.exp)}</div></div>
         </div>
       </div>
-      ${alerts.length ? `<div class="card"><h2>Avisos de orçamento</h2>${alerts.map(a => `
-        <div class="alert ${a.level}">
-          <span>${a.level === 'crit' ? '⛔' : '⚠️'}</span>
-          <div><b>${esc(a.cat.icon)} ${esc(a.cat.name)}</b>: ${a.level === 'crit'
-            ? `passou do limite em ${money(a.spent - a.cat.budget)}`
-            : `já usou ${Math.round(a.pct * 100)}% do limite (restam ${money(a.cat.budget - a.spent)})`}</div>
-        </div>`).join('')}</div>` : ''}
-      ${backupDue ? `<div class="alert warn" style="margin-bottom:14px"><span>💾</span><div>Faz tempo que você não salva um backup. <button class="link" id="goBackup">Fazer agora</button></div></div>` : ''}
+      ${alerts.length || backupDue ? `<div class="alerts">${alerts.map(a => `
+        <button class="alert ${a.level}" data-goto="orcamento">
+          <b>${esc(a.cat.name)}</b> ${a.level === 'crit' ? `passou do limite em <b class="num">${money(a.spent - a.cat.budget)}</b>` : `já usou <b class="num">${Math.round(a.pct * 100)}%</b> do limite`}
+          <span class="sub num">${money(a.spent)} de ${money(a.cat.budget)}</span>
+        </button>`).join('')}
+        ${backupDue ? `<div class="alert">Faz tempo que você não salva um backup.<br><button class="act" id="goBackup">Fazer agora</button></div>` : ''}
+      </div>` : ''}
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
         <div class="bars" role="list">${rows.map(r => `
@@ -626,6 +634,7 @@ const BIND = {
     });
     const gb = $('#goBackup', el);
     if (gb) gb.onclick = () => { ui.tab = 'ajustes'; render(); scrollTo(0, 0); };
+    $$('[data-goto]', el).forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); scrollTo(0, 0); });
   },
   lista(el) {
     const q = $('#q', el);
@@ -700,6 +709,33 @@ function openSheet(html, mount) {
   $$('[data-close]', sheet).forEach(b => b.onclick = close);
   if (mount) mount(sheet, close);
   return close;
+}
+
+// Grade de meses: escolhe qualquer mês com um toque
+function openMonthSheet() {
+  let year = Number(ui.month.slice(0, 4));
+  const now = todayStr().slice(0, 7);
+  const draw = sheet => {
+    $('#yrLbl', sheet).textContent = year;
+    $('#mgrid', sheet).innerHTML = MONTHS.map((m, i) => {
+      const ym = `${year}-${pad(i + 1)}`;
+      return `<button data-ym="${ym}" class="${ym === ui.month ? 'on' : ''} ${ym === now ? 'now' : ''}">${m.slice(0, 3)}</button>`;
+    }).join('');
+  };
+  openSheet(`
+    <div class="yr">
+      <button class="arr btn" id="yPrev" aria-label="Ano anterior">‹</button>
+      <b id="yrLbl"></b>
+      <button class="arr btn" id="yNext" aria-label="Próximo ano">›</button>
+    </div>
+    <div class="mgrid" id="mgrid"></div>
+    <button class="btn block" id="mNow" style="margin-top:12px">Mês atual</button>`, (sheet, close) => {
+    draw(sheet);
+    $('#yPrev', sheet).onclick = () => { year--; draw(sheet); };
+    $('#yNext', sheet).onclick = () => { year++; draw(sheet); };
+    $('#mgrid', sheet).onclick = e => { const b = e.target.closest('[data-ym]'); if (b) { ui.month = b.dataset.ym; close(); render(); } };
+    $('#mNow', sheet).onclick = () => { ui.month = now; close(); render(); };
+  });
 }
 
 function confirmSheet(title, text, okLabel, danger) {
