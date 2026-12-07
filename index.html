@@ -200,7 +200,7 @@
   .sw-del { position: absolute; top: 0; right: 0; bottom: 0; width: 80px; display: grid; place-items: center; color: #fff; }
   .sw-del svg { width: 24px; height: 24px; }
   .sw-fg { position: relative; background: var(--card); touch-action: pan-y; }
-  .sw-fg.anim { transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+  .sw-fg.anim { transition: transform .45s cubic-bezier(.25,1,.5,1); }
   .sw.gone { transition: height .2s ease, opacity .2s ease; opacity: 0; }
   .tx:active { background: var(--card-2); }
   .ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
@@ -848,7 +848,7 @@ function bindResults(el) {
   $$('.sw', el).forEach(bindSwipe);
 }
 
-// Arrastar da direita para a esquerda: abre a lixeira; arrastando até o fim, exclui direto
+// Arrastar da direita para a esquerda: abre a lixeira; só exclui ao tocar nela
 const SW_OPEN = 80;
 let swOpen = null, lastDrag = 0;
 function closeSwipe(except) {
@@ -889,7 +889,9 @@ function bindSwipe(row) {
       if (mode === 'h') { row.classList.add('act'); try { fg.setPointerCapture(pid); } catch (err) {} }
     }
     if (mode !== 'h') return;
-    dx = Math.min(0, base + mx);
+    const raw = Math.min(0, base + mx);
+    // Depois da lixeira, a linha resiste (anda menos que o dedo)
+    dx = raw < -SW_OPEN ? -SW_OPEN + (raw + SW_OPEN) * 0.35 : raw;
     fg.style.transform = `translateX(${dx}px)`;
   });
   const end = e => {
@@ -899,7 +901,6 @@ function bindSwipe(row) {
     // Evita abrir o lançamento ao soltar o dedo depois de arrastar
     lastDrag = Date.now();
     fg.classList.add('anim');
-    if (-dx > row.offsetWidth * 0.55) return deleteTx(id, row);
     if (-dx > SW_OPEN / 2) { fg.style.transform = `translateX(${-SW_OPEN}px)`; swOpen = row; }
     else { fg.style.transform = ''; if (swOpen === row) swOpen = null; setTimeout(() => { if (swOpen !== row) row.classList.remove('act'); }, 250); }
   };
