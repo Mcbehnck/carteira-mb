@@ -521,7 +521,8 @@ function parseAmount(str) {
   const v = Math.round(parseFloat(s) * 100);
   return isFinite(v) && v > 0 ? v : 0;
 }
-const centsToInput = c => (c / 100).toFixed(2).replace('.', ',');
+// Centavos -> "1.234,56" (como aparece no campo de valor)
+const centsToInput = c => { const s = String(Math.max(0, Math.round(c || 0))).padStart(3, '0'); return s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s.slice(-2); };
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /* ---------- Dados ---------- */
@@ -1008,6 +1009,21 @@ function autoWidth(inp) {
   const fit = () => { inp.style.width = Math.max(4, (inp.value || inp.placeholder).length + 0.5) + 'ch'; };
   inp.addEventListener('input', fit); fit();
 }
+// Campo de valor como em app de banco: os dígitos entram pela direita (1 = 0,01; 1 0 0 = 1,00) e os centavos sempre aparecem
+function amountField(inp) {
+  const toEnd = () => { const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch (e) {} };
+  const fmt = () => {
+    const d = inp.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
+    inp.value = d ? centsToInput(+d) : '';
+    toEnd();
+  };
+  inp.addEventListener('input', fmt);
+  inp.addEventListener('focus', () => setTimeout(toEnd, 0));
+  inp.addEventListener('click', toEnd);
+  inp.addEventListener('keyup', toEnd);
+  if (inp.value) inp.value = centsToInput(parseAmount(inp.value));
+  autoWidth(inp);
+}
 let sheetStack = 0;
 function openSheet(html, mount, onClose) {
   const ov = document.createElement('div');
@@ -1197,7 +1213,7 @@ function openTxSheet(tx) {
       <button data-type="expense">Gasto</button>
       <button data-type="income">Receita</button>
     </div>
-    <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="Valor"></div>
+    <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="Valor"></div>
     <div class="cat-grid" id="txCats"></div>
     <div class="seg date-seg" id="txDateSeg">
       <button data-d="0">Hoje</button>
@@ -1214,7 +1230,7 @@ function openTxSheet(tx) {
     sheet.classList.add('tx-sheet');
     dragToClose(sheet, close);
     const amt = $('#txAmount', sheet);
-    autoWidth(amt);
+    amountField(amt);
     const paintType = () => {
       $$('#txType button', sheet).forEach(b => { b.classList.toggle('on', b.dataset.type === type); b.classList.add('t-' + b.dataset.type); });
       $('#txAmtBox', sheet).className = 'amount-box t-' + type;
@@ -1326,7 +1342,7 @@ function openRecSheet(rec) {
       <button class="link" id="rSave">Salvar</button>
     </div>
     <div class="seg" id="rType"><button data-type="expense">Gasto</button><button data-type="income">Receita</button></div>
-    <div class="amount-box"><span>R$</span><input id="rAmount" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${rec ? centsToInput(rec.amount) : ''}" aria-label="Valor"></div>
+    <div class="amount-box"><span>R$</span><input id="rAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${rec ? centsToInput(rec.amount) : ''}" aria-label="Valor"></div>
     <div class="field"><label>Categoria</label><div class="cat-grid" id="rCats"></div></div>
     <div class="field"><label>Repetir</label><div class="seg rep-seg" id="rFreq">${FREQS.slice(1).map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div></div>
     <div class="two field">
@@ -1337,7 +1353,7 @@ function openRecSheet(rec) {
       <div class="btns"><button class="btn" id="rPause">${rec.paused ? 'Retomar' : 'Pausar'}</button><button class="btn danger" id="rDel">Excluir</button></div>` : ''}
   `, (sheet, close) => {
     const amt = $('#rAmount', sheet);
-    autoWidth(amt);
+    amountField(amt);
     const paint = () => {
       $$('#rType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
       $$('#rFreq button', sheet).forEach(b => b.classList.toggle('on', b.dataset.freq === freq));
@@ -1396,11 +1412,11 @@ function openBudgetSheet(cat) {
       <button class="link" id="bSave">Salvar</button>
     </div>
     <p class="muted small" style="margin:0 4px 6px">Limite por mês. Gasto em ${monthLabel(ui.month)}: <b class="num">${money(spent)}</b></p>
-    <div class="amount-box"><span>R$</span><input id="bAmount" inputmode="decimal" placeholder="0,00" value="${cat.budget ? centsToInput(cat.budget) : ''}" aria-label="Limite mensal"></div>
+    <div class="amount-box"><span>R$</span><input id="bAmount" inputmode="numeric" placeholder="0,00" value="${cat.budget ? centsToInput(cat.budget) : ''}" aria-label="Limite mensal"></div>
     ${cat.budget ? `<button class="btn danger block" id="bClear">Remover limite</button>` : ''}
   `, (sheet, close) => {
     const inp = $('#bAmount', sheet);
-    autoWidth(inp);
+    amountField(inp);
     setTimeout(() => inp.focus(), 260);
     const doSave = () => { cat.budget = parseAmount(inp.value); save(); close(); render(); toast(cat.budget ? 'Limite salvo' : 'Limite removido'); };
     $('#bSave', sheet).onclick = doSave;
