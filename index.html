@@ -1151,21 +1151,6 @@ $('#addBtn').onclick = () => openTxSheet(null);
 // Atalho: ?novo=1 abre o lançamento direto (útil para o app Atalhos do iPhone)
 if (new URLSearchParams(location.search).has('novo')) setTimeout(() => openTxSheet(null), 300);
 
-// Deslizar para os lados troca o mês (Resumo e Orçamento)
-(function () {
-  let x0 = null, y0 = 0, t0 = 0;
-  const main = $('#main');
-  main.addEventListener('touchstart', e => {
-    if (!(ui.tab === 'resumo' || ui.tab === 'orcamento') || e.touches.length !== 1 || $('.overlay')) { x0 = null; return; }
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
-  }, { passive: true });
-  main.addEventListener('touchend', e => {
-    if (x0 === null) return;
-    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-    x0 = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - t0 < 600) goMonth(dx < 0 ? 1 : -1);
-  }, { passive: true });
-})();
 
 render();
 
