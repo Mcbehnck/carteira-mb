@@ -89,14 +89,14 @@
     padding: calc(var(--safe-t) + 10px) 16px 8px;
   }
   .h-row { display: flex; align-items: center; justify-content: center; min-height: 36px; }
-  h1 { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -.02em; text-align: center; text-transform: lowercase; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
   /* Seletor de mês: setas grandes nas pontas, mês no meio abre a grade */
   .months { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; }
   .months .arr { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--accent); }
   .months .arr:active, .months .cur:active { background: var(--card-2); }
   .months .arr svg { width: 22px; height: 22px; }
-  .months .cur { height: 44px; min-width: 170px; padding: 0 16px; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-  .months .cur small { font-size: 12px; color: var(--text-2); }
+  .months .cur { height: 44px; min-width: 170px; padding: 0 16px; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 16px; font-weight: 600; line-height: 44px; text-align: center; white-space: nowrap; }
+  .months .cur .y { color: var(--text-2); font-weight: 500; }
   .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .mgrid button { height: 52px; border-radius: 12px; background: var(--card); font-size: 16px; font-weight: 500; }
   .mgrid button.now { color: var(--accent); font-weight: 700; }
@@ -136,10 +136,13 @@
   .fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 3px; }
 
   /* Alertas */
-  .alert { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; font-size: 14px; background: var(--card-2); }
+  .alert { --tone: var(--warn); display: block; width: 100%; text-align: center; padding: 14px 16px; border-radius: 16px; margin-bottom: 10px; font-size: 15px; line-height: 1.35;
+    background: color-mix(in srgb, var(--tone) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); }
+  .alert.crit { --tone: var(--crit); }
   .alert b { font-weight: 600; }
-  .alert.warn { border-left: 4px solid var(--warn); }
-  .alert.crit { border-left: 4px solid var(--crit); }
+  .alert .sub { display: block; font-size: 13px; color: var(--text-2); margin-top: 2px; }
+  .alert .act { display: inline-block; margin-top: 10px; padding: 8px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--tone); color: #17171a; }
+  .alerts { margin-bottom: 4px; }
 
   /* Lista */
   .search { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -405,7 +408,7 @@ function render() {
   $('#hright').innerHTML = showMonth ? `
     <div class="months">
       <button class="arr" id="mPrev" aria-label="Mês anterior">${CHEV('M15 5l-7 7 7 7')}</button>
-      <button class="cur" id="mCur" aria-label="Escolher mês">${MONTHS[cm - 1]} <small>${cy}</small></button>
+      <button class="cur" id="mCur" aria-label="Escolher mês">${MONTHS[cm - 1]} <span class="y">${cy}</span></button>
       <button class="arr" id="mNext" aria-label="Próximo mês">${CHEV('M9 5l7 7-7 7')}</button>
     </div>` : '';
   if (showMonth) {
@@ -436,14 +439,13 @@ const VIEWS = {
           <div><div class="lbl"><i style="background:var(--out)"></i>Saiu</div><div class="val num">${money(s.exp)}</div></div>
         </div>
       </div>
-      ${alerts.length ? `<div class="card"><h2>Avisos de orçamento</h2>${alerts.map(a => `
-        <div class="alert ${a.level}">
-          <span>${a.level === 'crit' ? '⛔' : '⚠️'}</span>
-          <div><b>${esc(a.cat.icon)} ${esc(a.cat.name)}</b>: ${a.level === 'crit'
-            ? `passou do limite em ${money(a.spent - a.cat.budget)}`
-            : `já usou ${Math.round(a.pct * 100)}% do limite (restam ${money(a.cat.budget - a.spent)})`}</div>
-        </div>`).join('')}</div>` : ''}
-      ${backupDue ? `<div class="alert warn" style="margin-bottom:14px"><span>💾</span><div>Faz tempo que você não salva um backup. <button class="link" id="goBackup">Fazer agora</button></div></div>` : ''}
+      ${alerts.length || backupDue ? `<div class="alerts">${alerts.map(a => `
+        <button class="alert ${a.level}" data-goto="orcamento">
+          <b>${esc(a.cat.name)}</b> ${a.level === 'crit' ? `passou do limite em <b class="num">${money(a.spent - a.cat.budget)}</b>` : `já usou <b class="num">${Math.round(a.pct * 100)}%</b> do limite`}
+          <span class="sub num">${money(a.spent)} de ${money(a.cat.budget)}</span>
+        </button>`).join('')}
+        ${backupDue ? `<div class="alert">Faz tempo que você não salva um backup.<br><button class="act" id="goBackup">Fazer agora</button></div>` : ''}
+      </div>` : ''}
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
         <div class="bars" role="list">${rows.map(r => `
@@ -632,6 +634,7 @@ const BIND = {
     });
     const gb = $('#goBackup', el);
     if (gb) gb.onclick = () => { ui.tab = 'ajustes'; render(); scrollTo(0, 0); };
+    $$('[data-goto]', el).forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); scrollTo(0, 0); });
   },
   lista(el) {
     const q = $('#q', el);
