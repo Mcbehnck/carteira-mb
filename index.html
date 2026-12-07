@@ -101,13 +101,11 @@
   }
   .h-row { display: flex; align-items: center; justify-content: center; min-height: 36px; }
   h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
-  /* Seletor de mês: setas grandes nas pontas, mês no meio abre a grade */
+  /* Seletor de mês: tocar abre a grade, arrastar para os lados troca o mês */
   .months { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; }
-  .months .arr { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--accent); }
-  .months .arr:active, .months .cur:active { background: var(--card-2); }
-  .months .arr svg { width: 22px; height: 22px; }
   .months .cur { height: 44px; width: 190px; padding: 0; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 16px; font-weight: 600; line-height: 44px; text-align: center; white-space: nowrap; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
   /* Faixa com mês anterior, atual e próximo: arrastar em cima do mês troca */
+  .months .cur:active { background: var(--card-2); }
   .months .mtrack { display: flex; width: 300%; transform: translateX(-33.3333%); }
   .months .mtrack.anim { transition: transform .22s cubic-bezier(.2,.8,.2,1); }
   .months .mtrack > span { flex: none; width: 33.3333%; }
@@ -672,17 +670,12 @@ function render() {
   $('#title').textContent = TITLES[ui.tab];
   $$('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   const showMonth = ui.tab === 'resumo' || ui.tab === 'orcamento' || (ui.tab === 'lista' && ui.fPeriod === 'month');
-  const CHEV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const [cy, cm] = ui.month.split('-').map(Number);
   $('#hright').innerHTML = showMonth ? `
     <div class="months">
-      <button class="arr" id="mPrev" aria-label="Mês anterior">${CHEV('M15 5l-7 7 7 7')}</button>
       <button class="cur" id="mCur" aria-label="Escolher mês"><span class="mtrack">${[-1, 0, 1].map(k => { const [y, m] = shiftMonth(ui.month, k).split('-').map(Number); return `<span>${MONTHS[m - 1]} <span class="y">${y}</span></span>`; }).join('')}</span></button>
-      <button class="arr" id="mNext" aria-label="Próximo mês">${CHEV('M9 5l7 7-7 7')}</button>
     </div>` : '';
   if (showMonth) {
-    $('#mPrev').onclick = () => goMonth(-1);
-    $('#mNext').onclick = () => goMonth(1);
     monthDrag($('#mCur'));
   }
   const main = $('#main');
