@@ -226,8 +226,6 @@
   .empty { text-align: center; color: var(--text-2); padding: 36px 16px; }
   .empty .big { margin-bottom: 8px; color: var(--text-2); }
   .empty .big svg { width: 36px; height: 36px; }
-  .totals { display: flex; justify-content: center; gap: 18px; font-size: 14px; color: var(--text-2); margin: 0 4px 4px; }
-  .totals b { font-weight: 600; }
 
   /* Orçamento */
   .bud { padding: 12px 0; display: block; width: 100%; text-align: left; }
@@ -1141,15 +1139,10 @@ function recRowHtml(r) {
 
 function listResults() {
   const list = filteredTxs();
-  const s = sums(list);
   const groups = new Map();
   for (const t of list) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
   if (!list.length) return `<div class="empty"><div class="big">${svgIcon('search')}</div>${db.txs.length ? 'Nada encontrado com esses filtros.' : 'Nenhum lançamento ainda.<br>Toque em <b>+</b> para começar.'}</div>`;
   return `
-    <div class="totals num">
-      ${ui.fType !== 'expense' ? `<span>Entrou <b class="in">${money(s.inc)}</b></span>` : ''}
-      ${ui.fType !== 'income' ? `<span>Saiu <b class="out">${money(s.exp)}</b></span>` : ''}
-    </div>
     ${[...groups.entries()].map(([d, ts]) => {
       const out = sums(ts).exp;
       return `
