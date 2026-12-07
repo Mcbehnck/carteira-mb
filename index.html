@@ -143,6 +143,9 @@
   .alert .sub { display: block; font-size: 13px; color: var(--text-2); margin-top: 2px; }
   .alert .act { display: inline-block; margin-top: 10px; padding: 8px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--tone); color: #17171a; }
   .alerts { margin-bottom: 4px; }
+  .lim-txt { font-size: 12px; color: var(--text-2); margin-top: 5px; }
+  .lim-txt.warn { color: var(--text); font-weight: 600; }
+  .lim-txt.crit { color: var(--crit); font-weight: 600; }
 
   /* Lista */
   .search { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -421,6 +424,9 @@ function render() {
   (BIND[ui.tab] || (() => {}))(main);
 }
 
+// Cor da barra quando a categoria chega perto ou passa do limite
+const limColor = r => !(r.cat.budget > 0) ? '' : r.v > r.cat.budget ? 'var(--crit)' : r.v >= r.cat.budget * .8 ? 'var(--warn)' : '';
+
 const VIEWS = {
   resumo() {
     const txs = monthTxs(ui.month);
@@ -428,7 +434,6 @@ const VIEWS = {
     const byCat = expenseByCat(ui.month);
     const rows = [...byCat.entries()].map(([id, v]) => ({ cat: catById(id) || fallbackCat, id, v })).sort((a, b) => b.v - a.v);
     const max = rows.length ? rows[0].v : 0;
-    const alerts = budgetAlerts(ui.month);
     const backupDue = db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `
       <div class="card">
@@ -439,13 +444,7 @@ const VIEWS = {
           <div><div class="lbl"><i style="background:var(--out)"></i>Saiu</div><div class="val num">${money(s.exp)}</div></div>
         </div>
       </div>
-      ${alerts.length || backupDue ? `<div class="alerts">${alerts.map(a => `
-        <button class="alert ${a.level}" data-goto="orcamento">
-          <b>${esc(a.cat.name)}</b> ${a.level === 'crit' ? `passou do limite em <b class="num">${money(a.spent - a.cat.budget)}</b>` : `já usou <b class="num">${Math.round(a.pct * 100)}%</b> do limite`}
-          <span class="sub num">${money(a.spent)} de ${money(a.cat.budget)}</span>
-        </button>`).join('')}
-        ${backupDue ? `<div class="alert">Faz tempo que você não salva um backup.<br><button class="act" id="goBackup">Fazer agora</button></div>` : ''}
-      </div>` : ''}
+      ${backupDue ? `<div class="alerts"><div class="alert">Faz tempo que você não salva um backup.<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
         <div class="bars" role="list">${rows.map(r => `
@@ -454,7 +453,8 @@ const VIEWS = {
               <span class="name"><span>${esc(r.cat.icon)}</span><span>${esc(r.cat.name)}</span></span>
               <span class="v num">${money(r.v)}<small>${Math.round(r.v / s.exp * 100)}%</small></span>
             </div>
-            <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
+            <div class="track"><div class="fill" style="width:${(r.v / max * 100).toFixed(1)}%;background:${limColor(r) || colorVar(r.cat.color)}"></div></div>
+            ${r.cat.budget > 0 ? `<div class="lim-txt num ${r.v > r.cat.budget ? 'crit' : limColor(r) ? 'warn' : ''}">${r.v > r.cat.budget ? `passou ${money(r.v - r.cat.budget)} do limite de ${money(r.cat.budget)}` : `${Math.round(r.v / r.cat.budget * 100)}% do limite de ${money(r.cat.budget)}`}</div>` : ''}
           </button>`).join('')}</div>
           <p class="muted small" style="margin:10px 0 0">Toque numa categoria para ver os lançamentos.</p>
       </div>` : ''}`;
