@@ -285,8 +285,6 @@
   .goal-top .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .goal-top .v { font-size: 14px; white-space: nowrap; }
   .goal-sub { display: flex; justify-content: space-between; margin-top: 6px; }
-  .amount-box.goal-amt { justify-content: flex-start; padding: 0; }
-  .amount-box.goal-amt input { font-size: 32px; min-height: 44px; }
   .goal-big { font-size: 26px; font-weight: 700; }
   .goal-big .muted { font-size: 16px; font-weight: 500; }
   .goal-deps { margin-top: 18px; }
@@ -517,6 +515,7 @@ const ICONS = {
   moon: '<path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6z"/>',
   contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>',
   add: '<path d="M12 5v14M5 12h14"/>',
+  pencil: '<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 3 21l4.8-.8z"/><path d="m15 5 4 4"/>',
   cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
@@ -1901,15 +1900,15 @@ function openGoalSheet(g) {
   const pct = g.target ? Math.min(100, Math.max(0, saved / g.target * 100)) : 0;
   const deps = db.txs.filter(t => t.goalId === g.id && !t.pending).sort((a, b) => b.date.localeCompare(a.date));
   openSheet(`
-    <div class="sheet-h" style="justify-content:center"><h3>${esc(g.name)}</h3></div>
+    ${sheetHead(esc(g.name), `<button class="hb" id="gEdit" aria-label="Editar meta">${svgIcon('pencil')}</button>`)}
     <div class="goal-big num">${money(saved)} <span class="muted">de ${money(g.target)}</span></div>
     <div class="bud-track" style="margin:10px 0 6px"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${left ? 'var(--accent)' : 'var(--in)'}"></div></div>
     <p class="small muted" style="margin:0 0 14px">${left ? goalSub(g, saved) + (perMonth ? `. Guardando ${money(perMonth)} por mês você chega lá.` : g.due && ml <= 0 ? '. O prazo já passou.' : '') : 'Meta concluída.'}</p>
     <div class="amount-box"><span>R$</span><input id="gAmt" inputmode="numeric" placeholder="0,00" aria-label="Valor a guardar"></div>
-    <button class="btn primary block" id="gSaveAmt">Guardar</button>
+    <p class="muted small hint">Entra como gasto de hoje na categoria Metas</p>
+    <button class="btn primary block save-btn" id="gSaveAmt">Guardar</button>
     ${deps.length ? `<div class="goal-deps"><h4>Guardado</h4>${deps.slice(0, 6).map(t => `<div class="goal-dep"><span>${dayLabel(t.date)}</span><span class="num">${t.type === 'income' ? '−' : ''}${money(t.amount)}</span></div>`).join('')}${deps.length > 6 ? `<div class="small muted" style="margin-top:6px">e mais ${deps.length - 6} em Lançamentos</div>` : ''}</div>` : ''}
-    <button class="btn block" id="gEdit" style="margin-top:18px">Editar meta</button>
-    <button class="wipe-link" id="gDel" style="margin-top:8px">Excluir meta</button>
+    <button class="btn danger block sub-btns" id="gDel">Excluir meta</button>
   `, (sheet, close) => {
     const inp = $('#gAmt', sheet);
     amountField(inp);
@@ -1924,11 +1923,12 @@ function openGoalSheet(g) {
     $('#gSaveAmt', sheet).onclick = doSave;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); });
     $('#gEdit', sheet).onclick = () => { close(); setTimeout(() => openGoalEdit(g), 200); };
-    $('#gDel', sheet).onclick = async () => {
-      if (!await confirmSheet(`Excluir "${g.name}"?`, deps.length ? 'Os valores já guardados continuam em Lançamentos, na categoria Metas.' : 'Esta ação não pode ser desfeita.', 'Excluir', true)) return;
-      db.goals = db.goals.filter(x => x.id !== g.id);
-      for (const t of db.txs) if (t.goalId === g.id) delete t.goalId;
-      save(); close(); render(); toast('Meta excluída');
+    $('#gDel', sheet).onclick = () => {
+      const idx = db.goals.indexOf(g), linked = db.txs.filter(t => t.goalId === g.id);
+      db.goals.splice(idx, 1);
+      for (const t of linked) delete t.goalId;
+      save(); close(); render();
+      toast('Meta excluída', 'Desfazer', () => { db.goals.splice(idx, 0, g); for (const t of linked) t.goalId = g.id; save(); render(); });
     };
   });
 }
@@ -1937,14 +1937,17 @@ function openGoalSheet(g) {
 function openGoalEdit(g) {
   const editing = !!g;
   openSheet(`
-    <div class="sheet-h" style="justify-content:center"><h3>${editing ? 'Editar meta' : 'Nova meta'}</h3></div>
-    <div class="field"><label>Nome</label><input type="text" id="geName" value="${esc(g ? g.name : '')}" maxlength="30" placeholder="Ex.: Viagem"></div>
-    <div class="field"><label>Valor da meta</label><div class="amount-box goal-amt"><span>R$</span><input id="geAmt" inputmode="numeric" placeholder="0,00" value="${g ? centsToInput(g.target) : ''}" aria-label="Valor da meta"></div></div>
-    <div class="field"><label>Prazo (opcional)</label><input type="month" id="geDue" value="${g ? g.due || '' : ''}" min="${todayStr().slice(0, 7)}"></div>
-    <button class="btn primary block" id="geSave" style="margin-top:6px">Salvar</button>
+    ${sheetHead(editing ? 'Editar meta' : 'Nova meta')}
+    <div class="amount-box"><span>R$</span><input id="geAmt" inputmode="numeric" placeholder="0,00" value="${g ? centsToInput(g.target) : ''}" aria-label="Valor da meta"></div>
+    <input type="text" id="geName" class="note-in" value="${esc(g ? g.name : '')}" maxlength="30" placeholder="Nome da meta (ex.: Viagem)">
+    <label class="opt-row date-row">${svgIcon('calendar')}<span>Prazo</span><span class="v" id="geDueV"></span>${CHEV}<input type="month" id="geDue" value="${g ? g.due || '' : ''}" min="${todayStr().slice(0, 7)}" aria-label="Prazo"></label>
+    <button class="btn primary block save-btn" id="geSave">Salvar</button>
   `, (sheet, close) => {
     amountField($('#geAmt', sheet));
-    if (!editing) setTimeout(() => $('#geName', sheet).focus(), 260);
+    if (!editing) setTimeout(() => $('#geAmt', sheet).focus(), 260);
+    const due = $('#geDue', sheet);
+    const paintDue = () => { const [y, m] = (due.value || '-').split('-').map(Number); $('#geDueV', sheet).textContent = due.value ? `${cap(MONTHS[m - 1])} ${y}` : 'Sem prazo'; };
+    due.addEventListener('change', paintDue); due.addEventListener('input', paintDue); paintDue();
     $('#geSave', sheet).onclick = () => {
       const name = $('#geName', sheet).value.trim(), target = parseAmount($('#geAmt', sheet).value), due = $('#geDue', sheet).value;
       if (!name) { toast('Dê um nome à meta'); $('#geName', sheet).focus(); return; }
@@ -1980,15 +1983,14 @@ function openCsvSheet() {
   const draw = sheet => {
     const n = pick().length;
     $('#csvBody', sheet).innerHTML = `
-      <div class="fgroup"><label>Período</label><div class="seg">
+      <div class="seg">
         ${[['month', 'Mês'], ['range', 'Datas'], ['all', 'Tudo']].map(([k, l]) => `<button data-cper="${k}" class="${per === k ? 'on' : ''}">${l}</button>`).join('')}
       </div>
       ${per === 'month' ? `<div class="csv-month"><button class="btn" id="csvPrev" aria-label="Mês anterior">‹</button><b>${cap(monthLabel(ym))}</b><button class="btn" id="csvNext" aria-label="Próximo mês">›</button></div>` : ''}
-      ${per === 'range' ? `<div class="two" style="margin-top:8px">
-        <input type="date" id="csvFrom" value="${from}" aria-label="De">
-        <input type="date" id="csvTo" value="${to}" aria-label="Até"></div>` : ''}
-      </div>
-      <p class="small muted" style="margin:0 0 14px;text-align:center">${n ? (n === 1 ? '1 lançamento' : n + ' lançamentos') : 'Nenhum lançamento neste período'}</p>`;
+      ${per === 'range' ? `
+        <label class="opt-row date-row">${svgIcon('calendar')}<span>De</span><span class="v">${from ? dateLabel(from) : 'Início'}</span>${CHEV}<input type="date" id="csvFrom" value="${from}" aria-label="De"></label>
+        <label class="opt-row date-row">${svgIcon('calendar')}<span>Até</span><span class="v">${to ? dateLabel(to) : 'Hoje'}</span>${CHEV}<input type="date" id="csvTo" value="${to}" aria-label="Até"></label>` : ''}
+      <p class="small muted" style="margin:14px 0 0;text-align:center">${n ? (n === 1 ? '1 lançamento' : n + ' lançamentos') : 'Nenhum lançamento neste período'}</p>`;
     $$('[data-cper]', sheet).forEach(b => b.onclick = () => { per = b.dataset.cper; draw(sheet); });
     const pv = $('#csvPrev', sheet), nx = $('#csvNext', sheet);
     if (pv) pv.onclick = () => { ym = shiftMonth(ym, -1); draw(sheet); };
@@ -1999,9 +2001,9 @@ function openCsvSheet() {
     $('#csvGo', sheet).disabled = !n;
   };
   openSheet(`
-    <div class="sheet-h"><h3>Exportar CSV</h3></div>
+    ${sheetHead('Exportar CSV')}
     <div id="csvBody"></div>
-    <button class="btn primary block" id="csvGo">Exportar</button>`, (sheet, close) => {
+    <button class="btn primary block save-btn" id="csvGo">Exportar</button>`, (sheet, close) => {
     draw(sheet);
     $('#csvGo', sheet).onclick = async () => {
       const list = pick();
