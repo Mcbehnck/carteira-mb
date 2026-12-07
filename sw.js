@@ -1,5 +1,5 @@
 // Service worker: com internet busca sempre a versão nova; sem internet abre a última salva.
-const CACHE = 'financias-v2';
+const CACHE = 'financias-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './favicon.svg'];
 
 self.addEventListener('install', e => {

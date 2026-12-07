@@ -265,9 +265,66 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   .toast button { color: var(--accent); font-weight: 700; margin-left: 10px; pointer-events: auto; }
+  /* Abertura: cifrão saindo da carteira */
+  .splash {
+    position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+    background: linear-gradient(#3b8ff0, #1b64be);
+    animation: spOut .3s ease-in 1.15s forwards;
+  }
+  .splash svg { width: 132px; height: auto; overflow: visible; margin-top: -40px; }
+  .splash .sp-wallet { transform-box: fill-box; transform-origin: center; animation: spIn .3s cubic-bezier(.2,.9,.3,1.2) both; }
+  .splash .sp-coin { animation: spRise .5s cubic-bezier(.3,1.45,.5,1) .25s both; }
+  .splash .sp-pop { transform-box: fill-box; transform-origin: center; animation: spPop .3s ease-out .62s both; }
+  .splash.skip { animation: spOut .2s ease-in forwards; }
+  @keyframes spIn { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+  @keyframes spRise { from { transform: translateY(17px); } to { transform: translateY(0); } }
+  @keyframes spPop { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes spOut { to { opacity: 0; visibility: hidden; } }
 </style>
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true">
+  <svg viewBox="-2 -16 28 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <defs><clipPath id="spClip"><rect x="-10" y="-30" width="44" height="32"/></clipPath></defs>
+    <g clip-path="url(#spClip)"><g class="sp-coin"><g class="sp-pop">
+      <g transform="translate(5.4 -13.4) scale(.55)" stroke-width="3.6"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></g>
+    </g></g></g>
+    <g class="sp-wallet"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></g>
+  </svg>
+</div>
+<script>
+  // Abertura: some sozinha em ~1,5 s; um toque pula. Sem animação se o iPhone pede menos movimento.
+  (function () {
+    var sp = document.getElementById('splash');
+    var skip = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]novo/.test(location.search);
+    function done() { if (sp.parentNode) sp.parentNode.removeChild(sp); }
+    if (skip) { done(); return; }
+    sp.addEventListener('animationend', function (e) { if (e.target === sp) done(); });
+    sp.addEventListener('pointerdown', function () { sp.classList.add('skip'); });
+    setTimeout(done, 2000);
+    // Som de moeda (sintetizado, sem arquivo). O Safari do iPhone só libera som depois de um toque,
+    // então na abertura ele normalmente fica mudo lá; no computador e no Android toca.
+    try {
+      var A = window.AudioContext || window.webkitAudioContext, ctx = new A();
+      var ding = function () {
+        var t = ctx.currentTime;
+        [[988, 0], [1319, .08]].forEach(function (n) {
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.value = n[0];
+          g.gain.setValueAtTime(0, t + n[1]);
+          g.gain.linearRampToValueAtTime(.18, t + n[1] + .01);
+          g.gain.exponentialRampToValueAtTime(.001, t + n[1] + (n[1] ? .45 : .12));
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t + n[1]); o.stop(t + n[1] + .5);
+        });
+      };
+      setTimeout(function () {
+        if (ctx.state === 'running') ding();
+        else ctx.resume().then(function () { if (ctx.state === 'running') ding(); }).catch(function () {});
+      }, 480);
+    } catch (e) {}
+  })();
+</script>
 <header>
   <div class="h-row"><h1 id="title">Resumo</h1></div>
   <div id="hright"></div>
