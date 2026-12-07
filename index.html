@@ -1065,7 +1065,7 @@ function listResults() {
 function bindResults(el) {
   $$('[data-tx]', el).forEach(b => b.onclick = () => openTxSheet(db.txs.find(x => x.id === b.dataset.tx)));
   $$('[data-cfm]', el).forEach(b => b.onclick = () => confirmTx(db.txs.find(x => x.id === b.dataset.cfm)));
-  $$('.sw', el).forEach(bindSwipe);
+  $$('.sw', el).forEach(r => bindSwipe(r));
 }
 
 // Arrastar da direita para a esquerda: abre a lixeira; só exclui ao tocar nela
