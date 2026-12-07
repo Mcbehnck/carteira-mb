@@ -261,6 +261,24 @@
   .csv-month .btn { width: 44px; padding: 0; font-size: 22px; font-weight: 400; }
   .csv-month b { font-weight: 600; }
   .btn:disabled { opacity: .45; }
+  #evoCard .card-h { align-items: baseline; }
+  .evo-leg { display: flex; gap: 12px; font-size: 13px; color: var(--text-2); margin-bottom: 12px; line-height: 16px; }
+  .evo-leg span { display: inline-flex; align-items: center; gap: 5px; }
+  .evo-leg i { width: 8px; height: 8px; border-radius: 2px; }
+  .evo-det { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; margin: 0 0 10px; }
+  .evo-det .evo-dm { grid-column: 1 / -1; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .evo-det span { display: block; font-size: 12px; color: var(--text-2); }
+  .evo-det b { font-size: 15px; font-weight: 600; }
+  .evo-det .out { color: var(--out); }
+  .evo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .evo-col { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 6px; border-radius: 10px; transition: background .2s; }
+  .evo-col.on { background: var(--card-2); }
+  .evo-bars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 116px; width: 100%; padding-top: 8px; border-bottom: 1px solid var(--line); }
+  .evo-bars i { width: 10px; border-radius: 4px 4px 0 0; transition: height .3s ease; }
+  .evo-m { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .evo-col.on .evo-m { color: var(--text); font-weight: 600; }
+  .evo-s { font-size: 11px; color: var(--text-2); }
+  .evo-s.out { color: var(--out); }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .link { color: var(--accent); font-weight: 600; font-size: 15px; }
   .acct { display: flex; align-items: center; gap: 12px; }
@@ -906,6 +924,40 @@ function catBar(r, s, max) {
   </button>`;
 }
 
+// Evolução: últimos 6 meses até o mês escolhido, com entradas, saídas e saldo
+const EVO_N = 6;
+const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+const shortMoney = c => { const v = Math.abs(c) / 100; return (c < 0 ? '−' : c > 0 ? '+' : '') + (v >= 1000 ? compact.format(v) : Math.round(v)); };
+function evoData() {
+  return Array.from({ length: EVO_N }, (_, i) => { const ym = shiftMonth(ui.month, i - EVO_N + 1); return { ym, ...sums(monthTxs(ym)) }; });
+}
+function evoDetail(m) {
+  const [y, mm] = m.ym.split('-').map(Number);
+  return `<div class="evo-dm">${cap(MONTHS[mm - 1])} ${y}</div>
+    <div><span>Entrou</span><b class="num">${money(m.inc)}</b></div>
+    <div><span>Saiu</span><b class="num">${money(m.exp)}</b></div>
+    <div><span>Saldo</span><b class="num ${m.bal < 0 ? 'out' : ''}">${money(m.bal)}</b></div>`;
+}
+function evoCard() {
+  const data = evoData();
+  if (data.filter(m => m.inc || m.exp).length < 2) return '';
+  const max = Math.max(...data.map(m => Math.max(m.inc, m.exp))) || 1;
+  const h = v => v ? Math.max(3, v / max * 100).toFixed(1) + '%' : '0';
+  const sel = data[data.length - 1];
+  return `<div class="card" id="evoCard">
+    <div class="card-h"><h2>Evolução</h2><div class="evo-leg"><span><i style="background:var(--in)"></i>Entrou</span><span><i style="background:var(--out)"></i>Saiu</span></div></div>
+    <div class="evo-det" id="evoDet">${evoDetail(sel)}</div>
+    <div class="evo" role="list">${data.map((m, i) => {
+      const [, mm] = m.ym.split('-').map(Number);
+      return `<button class="evo-col ${i === data.length - 1 ? 'on' : ''}" data-evo="${i}" role="listitem" aria-label="${cap(MONTHS[mm - 1])}: entrou ${money(m.inc)}, saiu ${money(m.exp)}, saldo ${money(m.bal)}">
+        <span class="evo-bars"><i style="height:${h(m.inc)};background:var(--in)"></i><i style="height:${h(m.exp)};background:var(--out)"></i></span>
+        <span class="evo-m">${MONTHS_SHORT[mm - 1]}</span>
+        <span class="evo-s num ${m.bal < 0 ? 'out' : ''}">${m.inc || m.exp ? shortMoney(m.bal) : '–'}</span>
+      </button>`;
+    }).join('')}</div>
+  </div>`;
+}
+
 const VIEWS = {
   resumo() {
     const txs = monthTxs(ui.month);
@@ -943,7 +995,8 @@ ${catBar(r, s, max)}`).join('')}</div>
             <div class="bar-top"><span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(r.cat.name)}</span></span><span class="v num">${money(r.v)}<small>${Math.round(r.v / incTot * 100)}%</small></span></div>
             <div class="track"><div class="fill" style="width:${(r.v / incMax * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
           </button>`).join('')}</div>
-      </div>` : ''}`;
+      </div>` : ''}
+      ${evoCard()}`;
   },
 
   lista() {
@@ -1239,6 +1292,11 @@ const BIND = {
     const gp = $('#goPend', el);
     if (gp) gp.onclick = () => { clearFilters(); Object.assign(ui, { tab: 'lista', q: '', month: gp.dataset.m }); render(); toTop(); };
     $$('[data-goto]', el).forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); toTop(); });
+    const evo = evoData();
+    $$('[data-evo]', el).forEach(b => b.onclick = () => {
+      $$('[data-evo]', el).forEach(x => x.classList.toggle('on', x === b));
+      $('#evoDet', el).innerHTML = evoDetail(evo[+b.dataset.evo]);
+    });
   },
   lista(el) {
     const q = $('#q', el);
