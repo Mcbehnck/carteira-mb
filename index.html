@@ -352,10 +352,8 @@
   .cat-btn .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
   .cat-btn.on { color: var(--text); font-weight: 600; }
   .cat-btn.on .ico { background: var(--cc) !important; color: #fff !important; }
-  .cat-btn.got { opacity: .35; }
+  .cat-btn.got, .tog-grid .cat-btn.off { opacity: .4; }
   /* Mesma altura para Gasto e Receita; a grade rola por dentro */
-  .link-row { display: flex; justify-content: center; gap: 4px; }
-  .link-row .link-btn { margin: 6px 0 0; }
   .fsheet .all-btn { margin: 2px auto -6px; color: var(--accent); }
   .fsheet .preset-grid { margin-top: 14px; height: 340px; overflow-y: auto; overscroll-behavior: contain; align-content: start; scrollbar-width: none;
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 20px; }
@@ -1113,7 +1111,7 @@ ${catBar(r, s, max)}`).join('')}</div>
 
   orcamento() {
     const byCat = expenseByCat(ui.month);
-    const cats = db.cats.filter(c => c.type === 'expense' && (c.sys !== 'goals' || c.budget > 0));
+    const cats = db.cats.filter(c => c.type === 'expense' && ((c.sys !== 'goals' && catOn(c)) || c.budget > 0));
     const withB = cats.filter(c => c.budget > 0);
     const without = cats.filter(c => !(c.budget > 0));
     const totalB = withB.reduce((a, c) => a + c.budget, 0);
@@ -1143,7 +1141,7 @@ ${catBar(r, s, max)}`).join('')}</div>
   },
 
   ajustes() {
-    const cats = db.cats.filter(c => c.type === ui.catType);
+    const cats = db.cats.filter(c => c.type === ui.catType && catOn(c));
     const lb = db.settings.lastBackup;
     const addBtn = attr => `<button class="add-ico" ${attr} aria-label="Nova">${svgIcon('add')}</button>`;
     return `
@@ -1171,10 +1169,7 @@ ${catBar(r, s, max)}`).join('')}</div>
         <div class="cat-grid">${cats.map(c => `
           <button class="cat-btn" data-editcat="${c.id}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')}
         </div>
-        <div class="link-row">
-          <button class="link-btn" id="presetCat">Categorias prontas</button>
-          <button class="link-btn" id="delCats">Excluir várias</button>
-        </div>
+        <button class="link-btn" id="togCats">Ativar e desativar</button>
       </div>
       <div class="card">
         <h2>Aparência</h2>
@@ -1456,8 +1451,7 @@ const BIND = {
     $$('.rec-sw', el).forEach(r => bindSwipe(r, deleteRec));
     $('#newRec', el).onclick = () => openRecSheet(null);
     $('#newCat', el).onclick = () => openCatSheet(null, ui.catType);
-    $('#presetCat', el).onclick = () => openPresetSheet(ui.catType);
-    $('#delCats', el).onclick = () => openDelCatsSheet(ui.catType);
+    $('#togCats', el).onclick = () => openCatToggleSheet(ui.catType);
     $('#tourBtn', el).onclick = () => openTour();
     $$('#catTypeSeg button', el).forEach(b => b.onclick = () => { ui.catType = b.dataset.ct; render(); });
     $$('#themeSeg button', el).forEach(b => b.onclick = () => {
@@ -1511,7 +1505,7 @@ function amountField(inp) {
 const hbSpacer = '<span class="hb"></span>';
 const sheetHead = (title, right = hbSpacer, id = '') => `<div class="sheet-h">${hbSpacer}<h3 ${id ? `id="${id}"` : ''}>${title}</h3>${right}</div>`;
 const typeSegHtml = id => `<div class="seg type-seg" id="${id}"><button data-type="expense" class="t-expense">Gasto</button><button data-type="income" class="t-income">Receita</button></div>`;
-const catGridHtml = (type, catId) => db.cats.filter(c => c.type === type).map(c => `
+const catGridHtml = (type, catId) => db.cats.filter(c => c.type === type && (catOn(c) || c.id === catId)).map(c => `
   <button class="cat-btn ${c.id === catId ? 'on' : ''}" data-c="${c.id}" style="--cc:${colorVar(c.color)}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')
   || '<p class="muted small">Crie uma categoria em Ajustes.</p>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
@@ -1692,8 +1686,8 @@ function openTxSheet(tx) {
   let saved = false, getDraft = null;
   const defaultCat = t => {
     const last = db.settings.lastCat[t];
-    if (last && catById(last)) return last;
-    const c = db.cats.find(c => c.type === t);
+    if (last && catById(last) && catOn(catById(last))) return last;
+    const c = db.cats.find(c => c.type === t && catOn(c));
     return c ? c.id : null;
   };
   if (!catId) catId = defaultCat(type);
@@ -1870,7 +1864,7 @@ function openRecSheet(rec) {
   let type = rec ? rec.type : 'expense';
   let catId = rec ? rec.categoryId : null;
   let freq = rec ? rec.freq : 'month';
-  if (!catId || !catById(catId)) { const c = db.cats.find(c => c.type === type); catId = c ? c.id : null; }
+  if (!catId || !catById(catId)) { const c = db.cats.find(c => c.type === type && catOn(c)); catId = c ? c.id : null; }
   const next = rec ? (rec.paused ? todayStr() : recNext(rec)) : todayStr();
   openSheet(`
     ${sheetHead('', hbSpacer, 'rTitle')}
@@ -1895,7 +1889,7 @@ function openRecSheet(rec) {
     };
     $$('#rType button', sheet).forEach(b => b.onclick = () => {
       if (type === b.dataset.type) return;
-      type = b.dataset.type; const c = db.cats.find(c => c.type === type); catId = c ? c.id : null; paint();
+      type = b.dataset.type; const c = db.cats.find(c => c.type === type && catOn(c)); catId = c ? c.id : null; paint();
     });
     $$('#rFreq button', sheet).forEach(b => b.onclick = () => { freq = b.dataset.freq; paint(); });
     paint();
@@ -2016,112 +2010,55 @@ function openCatSheet(cat, newType) {
   });
 }
 
-// Categorias prontas: grade com o preset; as que o usuário já tem (mesmo nome) aparecem apagadas.
-// Só adiciona: nada do que existe é alterado.
+// Ativar e desativar categorias: um painel só com as categorias do usuário e as prontas (PRESET_CATS).
+// Desativar só esconde da escolha (Novo lançamento, recorrente, Orçamento, Ajustes); lançamentos antigos ficam.
+// Ativar uma pronta que o usuário ainda não tem cria a categoria.
 const normName = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
-function openPresetSheet(startType) {
+const catOn = c => !c.off;
+function openCatToggleSheet(startType) {
   let type = startType || 'expense';
-  const has = t => new Set(db.cats.filter(c => c.type === t).map(c => normName(c.name)));
-  const pick = { expense: new Set(), income: new Set() };
-  const free = t => { const h = has(t); return PRESET_CATS[t].map(([n]) => n).filter(n => !h.has(normName(n))); };
+  // Itens por tipo: categorias existentes (menos Metas) e depois as prontas que faltam
+  const items = {};
+  for (const t of ['expense', 'income']) {
+    const mine = db.cats.filter(c => c.type === t && !c.sys);
+    const names = new Set(mine.map(c => normName(c.name)));
+    items[t] = [
+      ...mine.map(c => ({ key: c.id, cat: c, name: c.name, icon: c.icon, color: c.color, on: catOn(c) })),
+      ...PRESET_CATS[t].filter(([n]) => !names.has(normName(n))).map(([name, icon, color]) => ({ key: 'p:' + name, name, icon, color, on: false })),
+    ];
+  }
   openSheet(`
-    ${sheetHead('Categorias prontas')}
-    ${typeSegHtml('pType')}
-    <div class="cat-grid preset-grid in-scroll" id="pGrid"></div>
-    <button class="link-btn all-btn" id="pAll"></button>
-    <button class="btn primary block save-btn" id="pSave"></button>
+    ${sheetHead('Categorias')}
+    ${typeSegHtml('tType')}
+    <div class="cat-grid preset-grid in-scroll tog-grid" id="tGrid"></div>
+    <button class="link-btn all-btn" id="tAll"></button>
+    <button class="btn primary block save-btn" id="tSave">Salvar</button>
   `, (sheet, close) => {
     const paint = () => {
-      const h = has(type);
-      $$('#pType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
-      $('#pGrid', sheet).innerHTML = PRESET_CATS[type].map(([name, icon, color]) => {
-        const got = h.has(normName(name));
-        return `<button class="cat-btn ${got ? 'got' : pick[type].has(name) ? 'on' : ''}" data-p="${esc(name)}" ${got ? 'disabled' : ''} style="--cc:${colorVar(color)}">${catIco({ icon, color })}<span class="nm">${esc(name)}</span></button>`;
-      }).join('');
-      $$('#pGrid [data-p]', sheet).forEach(b => b.onclick = () => {
-        const n = b.dataset.p; pick[type].has(n) ? pick[type].delete(n) : pick[type].add(n); paint();
-      });
-      const f = free(type), all = f.length && f.every(n => pick[type].has(n));
-      const ab = $('#pAll', sheet);
-      ab.textContent = all ? 'Desmarcar todas' : 'Selecionar todas';
-      ab.hidden = !f.length;
-      ab.onclick = () => { f.forEach(n => all ? pick[type].delete(n) : pick[type].add(n)); paint(); };
-      const n = pick.expense.size + pick.income.size;
-      const btn = $('#pSave', sheet);
-      btn.textContent = n ? `Adicionar ${n}` : 'Adicionar';
-      btn.disabled = !n;
+      const list = items[type];
+      $$('#tType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
+      $('#tGrid', sheet).innerHTML = list.map(it => `<button class="cat-btn ${it.on ? 'on' : 'off'}" data-k="${esc(it.key)}" style="--cc:${colorVar(it.color)}">${catIco(it)}<span class="nm">${esc(it.name)}</span></button>`).join('');
+      $$('#tGrid [data-k]', sheet).forEach(b => b.onclick = () => { const it = list.find(x => x.key === b.dataset.k); it.on = !it.on; paint(); });
+      const all = list.every(it => it.on);
+      const ab = $('#tAll', sheet);
+      ab.textContent = all ? 'Desativar todas' : 'Ativar todas';
+      ab.onclick = () => { list.forEach(it => { it.on = !all; }); paint(); };
     };
     paint();
-    $$('#pType button', sheet).forEach(b => b.onclick = () => { type = b.dataset.type; paint(); $('#pGrid', sheet).scrollTop = 0; });
-    $('#pSave', sheet).onclick = () => {
-      let n = 0;
-      for (const t in PRESET_CATS) {
-        const h = has(t);
-        PRESET_CATS[t].forEach(([name, icon, color]) => {
-          if (!pick[t].has(name) || h.has(normName(name))) return;
-          db.cats.push({ id: uid(), name, icon, color, type: t, budget: 0 }); n++;
-        });
-      }
-      if (!n) return;
-      save(); close(); render(); toast(n === 1 ? '1 categoria adicionada' : `${n} categorias adicionadas`);
-    };
-  });
-}
-
-// Excluir várias categorias de uma vez: marca na grade e exclui, com Desfazer.
-// Lançamentos e recorrentes das excluídas vão para "Outros" (ou a primeira que sobrar) do mesmo tipo.
-function openDelCatsSheet(startType) {
-  let type = startType || 'expense';
-  const sel = new Set();
-  const list = t => db.cats.filter(c => c.type === t && !c.sys);
-  openSheet(`
-    ${sheetHead('Excluir categorias')}
-    ${typeSegHtml('dType')}
-    <div class="cat-grid preset-grid in-scroll del-grid" id="dGrid"></div>
-    <button class="link-btn all-btn" id="dAll"></button>
-    <button class="btn primary block save-btn crit" id="dSave"></button>
-  `, (sheet, close) => {
-    const paint = () => {
-      const cats = list(type);
-      $$('#dType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
-      $('#dGrid', sheet).innerHTML = cats.map(c => `<button class="cat-btn ${sel.has(c.id) ? 'on' : ''}" data-d="${c.id}" style="--cc:var(--crit)">${sel.has(c.id) ? `<span class="ico">${svgIcon('trash')}</span>` : catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')
-        || '<p class="muted small" style="grid-column:1/-1;text-align:center">Nenhuma categoria</p>';
-      $$('#dGrid [data-d]', sheet).forEach(b => b.onclick = () => { const id = b.dataset.d; sel.has(id) ? sel.delete(id) : sel.add(id); paint(); });
-      const all = cats.length && cats.every(c => sel.has(c.id));
-      const ab = $('#dAll', sheet);
-      ab.textContent = all ? 'Desmarcar todas' : 'Selecionar todas';
-      ab.hidden = !cats.length;
-      ab.onclick = () => { cats.forEach(c => all ? sel.delete(c.id) : sel.add(c.id)); paint(); };
-      const btn = $('#dSave', sheet);
-      btn.textContent = sel.size ? `Excluir ${sel.size}` : 'Excluir';
-      btn.disabled = !sel.size;
-    };
-    paint();
-    $$('#dType button', sheet).forEach(b => b.onclick = () => { type = b.dataset.type; paint(); $('#dGrid', sheet).scrollTop = 0; });
-    $('#dSave', sheet).onclick = () => {
-      if (!sel.size) return;
-      const items = [...db.txs, ...db.recs];
-      const moves = [];
+    $$('#tType button', sheet).forEach(b => b.onclick = () => { type = b.dataset.type; paint(); $('#tGrid', sheet).scrollTop = 0; });
+    $('#tSave', sheet).onclick = () => {
       for (const t of ['expense', 'income']) {
-        const used = items.filter(x => sel.has(x.categoryId) && catById(x.categoryId)?.type === t);
-        if (!used.length) continue;
-        const rest = db.cats.filter(c => c.type === t && !sel.has(c.id) && !c.sys);
-        if (!rest.length) { toast(`Deixe ao menos uma categoria de ${t === 'expense' ? 'gasto' : 'receita'}: há lançamentos nelas`); return; }
-        const target = rest.find(c => /outr/i.test(c.name)) || rest[0];
-        used.forEach(x => moves.push([x, x.categoryId, target.id]));
+        if (!items[t].some(it => it.on)) {
+          if (type !== t) { type = t; paint(); }
+          toast(`Deixe ao menos uma categoria de ${t === 'expense' ? 'gasto' : 'receita'} ativa`); return;
+        }
       }
-      const before = { cats: db.cats, lastCat: { ...db.settings.lastCat }, fCat: ui.fCat };
-      moves.forEach(([x, , to]) => { x.categoryId = to; });
-      db.cats = db.cats.filter(c => !sel.has(c.id));
-      for (const k in db.settings.lastCat) if (sel.has(db.settings.lastCat[k])) delete db.settings.lastCat[k];
-      if (sel.has(ui.fCat)) ui.fCat = '';
-      const n = sel.size;
-      save(); close(); render();
-      toast(n === 1 ? 'Categoria excluída' : `${n} categorias excluídas`, 'Desfazer', () => {
-        db.cats = before.cats; db.settings.lastCat = before.lastCat; ui.fCat = before.fCat;
-        moves.forEach(([x, from]) => { x.categoryId = from; });
-        save(); render();
+      for (const t of ['expense', 'income']) items[t].forEach(it => {
+        if (it.cat) { if (it.on) delete it.cat.off; else it.cat.off = true; }
+        else if (it.on) db.cats.push({ id: uid(), name: it.name, icon: it.icon, color: it.color, type: t, budget: 0 });
       });
+      for (const k in db.settings.lastCat) { const c = catById(db.settings.lastCat[k]); if (!c || c.off) delete db.settings.lastCat[k]; }
+      save(); close(); render(); toast('Categorias salvas');
     };
   });
 }
@@ -2502,7 +2439,7 @@ const TOUR = [
   { tab: 'orcamento', el: ['#goalCard'], t: 'Metas', p: 'Cada valor guardado entra como gasto do dia. O app mostra quanto guardar por mês.' },
   { tab: 'ajustes', el: ['#acctCard'], t: 'Conta Google', p: 'Seus dados ficam no Google Drive. Trocou de iPhone? É só entrar de novo.' },
   { tab: 'ajustes', el: ['#recCard'], t: 'Recorrentes', p: 'Salário, aluguel e assinaturas entram sozinhos como previstos. Só contam depois de Confirmar.' },
-  { tab: 'ajustes', el: ['#presetCat'], t: 'Categorias prontas', p: 'Escolha categorias com ícone e cor já prontos. Nada do que você já tem é apagado.' },
+  { tab: 'ajustes', el: ['#togCats'], t: 'Ativar e desativar', p: 'Ligue só as categorias que você usa, incluindo as prontas. Desativar esconde a categoria sem apagar lançamentos.' },
   { tab: 'ajustes', u: ['#csvCard', '#backupCard'], t: 'Planilha e backup', p: 'CSV abre no Excel e no Google Sheets. O backup guarda tudo num arquivo.' },
   { tab: 'ajustes', el: ['#tourBtn'], t: 'Pronto', p: 'Para ver este tour de novo, toque aqui.' },
 ];
