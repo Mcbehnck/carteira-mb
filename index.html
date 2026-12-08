@@ -407,6 +407,23 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   .toast button { color: var(--accent); font-weight: 700; margin-left: 10px; pointer-events: auto; }
+  /* Tutorial: balões que apontam para os botões reais do app (primeira abertura e Ajustes > Ver tutorial) */
+  .tour { position: fixed; inset: 0; z-index: 150; animation: fade .25s ease; }
+  .tour.out { animation: spOut .25s ease-in forwards; }
+  .tour-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(0,0,0,.62); pointer-events: none;
+    transition: left .35s cubic-bezier(.2,.8,.2,1), top .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1), border-radius .35s; }
+  .tour-hole.none { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; }
+  .tour-tip { position: fixed; left: 16px; right: 16px; max-width: 380px; margin: 0 auto; background: var(--card); border-radius: 16px; padding: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.25); transition: opacity .2s; }
+  .tour-tip.hide { opacity: 0; }
+  .tour-tip .arr { position: absolute; width: 16px; height: 16px; background: var(--card); transform: rotate(45deg); border-radius: 3px; }
+  .tour-tip h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+  .tour-tip p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--text-2); }
+  .tour-tip .tf { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  .tour-tip .tn { flex: 1; font-size: 13px; color: var(--text-2); }
+  .tour-tip .tf .skip { padding: 10px 8px; color: var(--text-2); font-size: 15px; font-weight: 500; }
+  .tour-tip .tf .btn { min-height: 40px; padding: 8px 18px; }
+  @media (prefers-reduced-motion: reduce) { .tour, .tour-hole { animation: none; transition: none; } }
   /* Abertura: cifrão saindo da carteira */
   .splash {
     position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
@@ -1144,6 +1161,7 @@ ${catBar(r, s, max)}`).join('')}</div>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <p class="small muted" style="margin:10px 0 0;text-align:center">${lb ? 'Último backup ' + agoText(lb) : 'Nenhum backup feito ainda'}</p>
       </div>
+      <button class="link-btn" id="tourBtn">Ver tutorial</button>
       <button class="wipe-link" id="wipeBtn">Apagar todos os dados</button>
       <p class="muted small" style="text-align:center">Financias MB · versão 1</p>`;
   },
@@ -1389,6 +1407,7 @@ const BIND = {
     $('#newRec', el).onclick = () => openRecSheet(null);
     $('#newCat', el).onclick = () => openCatSheet(null, ui.catType);
     $('#presetCat', el).onclick = () => openPresetSheet(ui.catType);
+    $('#tourBtn', el).onclick = () => openTour();
     $$('#catTypeSeg button', el).forEach(b => b.onclick = () => { ui.catType = b.dataset.ct; render(); });
     $$('#themeSeg button', el).forEach(b => b.onclick = () => {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
@@ -2141,6 +2160,106 @@ function toast(msg, actionLabel, action) {
   toastTimer = setTimeout(() => t.classList.remove('show'), actionLabel ? 4500 : 2200);
 }
 
+/* ---------- Tutorial ---------- */
+// Balões que apontam para os botões reais. Aparece uma vez, na primeira abertura de quem ainda
+// não tem dados; depois fica em Ajustes > Ver tutorial. A marca fica só neste aparelho (não vai ao Drive).
+const TOUR_KEY = 'fin:tour';
+// el: onde apontar (o primeiro que existir); u: junta vários elementos num destaque só; card: destaca o cartão inteiro
+const TOUR = [
+  { t: 'Bem-vindo', p: 'Um tour rápido pelo app. Leva menos de um minuto.' },
+  { tab: 'resumo', el: ['#addBtn'], t: 'Lançar', p: 'Toque no + para lançar um gasto ou receita. Puxe o painel para baixo para fechar; o rascunho fica guardado.' },
+  { tab: 'resumo', el: ['#mCur'], t: 'Trocar o mês', p: 'Toque para escolher o mês, ou arraste para os lados.' },
+  { tab: 'resumo', el: ['#main .bars', '#main .card'], card: true, t: 'Resumo', p: 'Saldo e gastos do mês. Toque numa categoria para ver os lançamentos; na Evolução, toque num mês.' },
+  { tab: 'lista', el: ['#results .sw', '.search'], t: 'Lançamentos', p: 'Arraste um lançamento para a esquerda e toque na lixeira para excluir. Dá para desfazer.' },
+  { tab: 'orcamento', el: ['#main [data-bud]', '#main .card'], t: 'Orçamento', p: 'Toque numa categoria para definir um limite. Vale todo mês, com aviso aos 80% e ao passar.' },
+  { tab: 'orcamento', el: ['#goalCard'], t: 'Metas', p: 'Cada valor guardado entra como gasto do dia. O app mostra quanto guardar por mês.' },
+  { tab: 'ajustes', el: ['#acctCard'], t: 'Conta Google', p: 'Seus dados ficam no Google Drive. Trocou de iPhone? É só entrar de novo.' },
+  { tab: 'ajustes', el: ['#recCard'], t: 'Recorrentes', p: 'Salário, aluguel e assinaturas entram sozinhos como previstos. Só contam depois de Confirmar.' },
+  { tab: 'ajustes', el: ['#presetCat'], t: 'Categorias prontas', p: 'Escolha categorias com ícone e cor já prontos. Nada do que você já tem é apagado.' },
+  { tab: 'ajustes', u: ['#csvCard', '#backupCard'], t: 'Planilha e backup', p: 'CSV abre no Excel e no Google Sheets. O backup guarda tudo num arquivo.' },
+  { tab: 'ajustes', el: ['#tourBtn'], t: 'Pronto', p: 'Para ver este tour de novo, toque aqui.' },
+];
+function openTour() {
+  if ($('.tour')) return;
+  let i = 0, tm;
+  const n = TOUR.length;
+  const el = document.createElement('div');
+  el.className = 'tour';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', 'Tutorial');
+  el.innerHTML = `<div class="tour-hole none"></div>
+    <div class="tour-tip hide" aria-live="polite"><span class="arr"></span><h3></h3><p></p>
+      <div class="tf"><span class="tn"></span><button class="skip">Pular</button><button class="btn primary next"></button></div></div>`;
+  document.body.appendChild(el);
+  const hole = $('.tour-hole', el), tip = $('.tour-tip', el), arr = $('.arr', tip);
+  const find = s => {
+    if (s.u) { const els = s.u.map(q => $(q)).filter(Boolean); return els.length ? els : null; }
+    for (const q of s.el || []) { const e = $(q); if (e) return [s.card ? (e.closest('.card') || e) : e]; }
+    return null;
+  };
+  const place = () => {
+    const s = TOUR[i], els = find(s);
+    if (!els) {
+      hole.classList.add('none');
+      arr.style.display = 'none';
+      tip.style.top = '50%'; tip.style.bottom = ''; tip.style.transform = 'translateY(-50%)';
+    } else {
+      const rs = els.map(e => e.getBoundingClientRect());
+      const r = { left: Math.min(...rs.map(x => x.left)), top: Math.min(...rs.map(x => x.top)), right: Math.max(...rs.map(x => x.right)), bottom: Math.max(...rs.map(x => x.bottom)) };
+      const pad = 6;
+      hole.classList.remove('none');
+      Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.right - r.left + pad * 2 + 'px', height: r.bottom - r.top + pad * 2 + 'px' });
+      tip.style.transform = '';
+      // Balão embaixo se couber; senão em cima; sem espaço, do lado que tiver mais (sem sair da tela)
+      const H = innerHeight, th = tip.offsetHeight + 24, up = r.top - pad, down = H - r.bottom - pad - 70;
+      const below = down >= th || (up < th && down >= up);
+      if (below) { tip.style.top = Math.min(r.bottom + pad + 14, H - 70 - tip.offsetHeight) + 'px'; tip.style.bottom = ''; }
+      else { tip.style.bottom = Math.min(H - r.top + pad + 14, H - 16 - tip.offsetHeight) + 'px'; tip.style.top = ''; }
+      const tr = tip.getBoundingClientRect();
+      const cx = Math.max(tr.left + 22, Math.min(tr.right - 22, (r.left + r.right) / 2));
+      arr.style.display = '';
+      arr.style.left = cx - tr.left - 8 + 'px';
+      arr.style.top = below ? '-7px' : ''; arr.style.bottom = below ? '' : '-7px';
+    }
+    tip.classList.remove('hide');
+  };
+  const go = k => {
+    i = k;
+    const s = TOUR[i];
+    tip.classList.add('hide');
+    clearTimeout(tm);
+    tm = setTimeout(() => {
+      if (s.tab && ui.tab !== s.tab) { ui.tab = s.tab; render(); toTop(); }
+      $('h3', tip).textContent = s.t;
+      $('p', tip).textContent = s.p;
+      $('.tn', tip).textContent = `${i + 1} de ${n}`;
+      $('.next', tip).textContent = i === n - 1 ? 'Concluir' : i ? 'Próximo' : 'Começar';
+      $('.skip', tip).style.display = i === n - 1 ? 'none' : '';
+      const els = find(s);
+      // Rola só o necessário para o destaque e o balão caberem na tela
+      if (els && els[0].closest('#scroller')) {
+        const sc = $('#scroller'), rs = els.map(e => e.getBoundingClientRect());
+        const top = Math.min(...rs.map(x => x.top)), bot = Math.max(...rs.map(x => x.bottom));
+        if (top < 110 || bot > innerHeight - 260) sc.scrollTop += top - 130;
+      }
+      setTimeout(place, 60);
+    }, 160);
+  };
+  const close = () => {
+    try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+    removeEventListener('resize', place);
+    el.classList.add('out');
+    setTimeout(() => { el.parentNode && el.parentNode.removeChild(el); }, 240);
+    if (ui.tab !== 'resumo') { ui.tab = 'resumo'; render(); }
+    toTop();
+  };
+  $('.next', tip).onclick = () => i === n - 1 ? close() : go(i + 1);
+  $('.skip', tip).onclick = close;
+  addEventListener('resize', place);
+  go(0);
+}
+
 /* ---------- Início ---------- */
 $$('#tabs [data-tab]').forEach(b => b.onclick = () => {
   if (ui.tab === b.dataset.tab) { $('#scroller').scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -2159,6 +2278,16 @@ function toTop() { $('#scroller').scrollTop = 0; }
 if (runRecs()) save();                                     // lançamentos recorrentes que venceram
 render();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkRecs(); });
+
+// Primeira abertura: o tutorial fica por baixo da abertura, que some por cima dele.
+// Quem já tem lançamentos ou conta Google não vê sozinho (pode abrir em Ajustes).
+(function () {
+  let seen = false;
+  try { seen = !!localStorage.getItem(TOUR_KEY); } catch (e) {}
+  if (seen || new URLSearchParams(location.search).has('novo') || /[#&]state=/.test(location.hash)) return;
+  if (db.txs.length || gLinked()) { try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {} return; }
+  openTour();
+})();
 
 // Google Drive: ao abrir, puxa o que mudou e envia o que ficou pendente.
 // O login do navegador dura ~1 h; depois disso o app renova sozinho passando rápido pelo Google.
