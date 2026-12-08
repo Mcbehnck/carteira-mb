@@ -380,6 +380,22 @@
   .opt-row .v { margin-left: auto; color: var(--text-2); }
   .opt-row .chev { width: 14px; height: 14px; transition: transform .15s; }
   .opt-row.open .chev { transform: rotate(90deg); }
+  .date-row select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; }
+  .inst-row .ib { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--card-2); color: var(--text); flex: none; }
+  .inst-row .ib svg { width: 16px; height: 16px; color: var(--text); }
+  .inst-row .v { margin-right: 6px; }
+  .pay-seg { margin-top: 8px; }
+  .pay-seg button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ccard .bud-top .v { font-weight: 600; white-space: nowrap; }
+  .bill-tot { text-align: center; font-size: 34px; font-weight: 700; margin: 10px 0 2px; }
+  .bill-st { text-align: center; margin: 0 0 6px; }
+  .tag-st { display: inline-block; padding: 1px 8px; border-radius: 10px; font-weight: 600; font-size: 12px; margin-right: 4px; background: var(--card-2); color: var(--text); }
+  .tag-st.st-closed { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .tag-st.st-late { background: color-mix(in srgb, var(--crit) 18%, transparent); color: var(--crit); }
+  .tag-st.st-paid { background: color-mix(in srgb, var(--in) 18%, transparent); color: var(--in); }
+  .bill-it { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .bill-it .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .bill-it .t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fsheet .rep-seg { margin-top: 6px; }
   .fsheet .save-btn { margin-top: 16px; min-height: 50px; font-size: 17px; }
   /* Linha de data: o campo de data fica invisível por cima e abre o calendário do iPhone */
@@ -551,6 +567,8 @@ const ICONS = {
   cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
   left: '<path d="m15 6-6 6 6 6"/>',
   right: '<path d="m9 6 6 6-6 6"/>',
+  layers: '<path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
+  minus: '<path d="M5 12h14"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
 const PICK_ICONS = ['cart','utensils','coffee','car','fuel','bus','home','bulb','droplet','phone','wifi','receipt','pill','heart','dumbbell','scissors','ticket','film','gamepad','plane','sun','bag','shirt','gift','book','cap','paw','wrench','card','bank','box','tag','cash','wallet','briefcase','trend','coins','plus'];
@@ -655,7 +673,7 @@ let gTimer, gBusy = false, gAgain = false, gRev = 0, gSkipConflict = false;
 const gsSave = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(gs)); } catch (e) {} };
 const gLinked = () => !!gs.email;
 const gTokenOk = () => !!gs.token && gs.exp > Date.now() + 60e3;
-const hasData = d => d.txs.length > 0 || d.recs.length > 0;
+const hasData = d => d.txs.length > 0 || d.recs.length > 0 || (d.cards || []).length > 0;
 
 function gAuth(silent) {
   if (!GOOGLE_CLIENT_ID) { toast('Login do Google ainda não configurado'); return; }
@@ -719,6 +737,7 @@ function gApply(d, meta) {
   d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings);
   if (!Array.isArray(d.recs)) d.recs = [];
   if (!Array.isArray(d.goals)) d.goals = [];
+  if (!Array.isArray(d.cards)) d.cards = [];
   db = migrateIcons(d);
   gs.remoteMod = meta.modifiedTime; gs.fileId = meta.id; gs.dirty = false;
   if (runRecs()) { gs.dirty = true; gAgain = true; }
@@ -814,6 +833,7 @@ function freshData() {
     txs: [],
     recs: [],
     goals: [],
+    cards: [],
     settings: { theme: 'auto', lastBackup: null, lastCat: {} },
   };
 }
@@ -824,6 +844,7 @@ function load() {
       d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings);
       if (!Array.isArray(d.recs)) d.recs = [];
       if (!Array.isArray(d.goals)) d.goals = [];
+      if (!Array.isArray(d.cards)) d.cards = [];
       return migrateIcons(d);
     }
   } catch (e) {}
@@ -889,7 +910,10 @@ function runRecs() {
     if (r.paused) continue;
     let guard = 0;
     while (recNext(r) <= today && guard++ < 500) {
-      db.txs.push({ id: uid(), type: r.type, amount: r.amount, categoryId: r.categoryId, date: recNext(r), note: r.note, recId: r.id, pending: true, createdAt: Date.now() });
+      const t = { id: uid(), type: r.type, amount: r.amount, categoryId: r.categoryId, date: recNext(r), note: r.note, recId: r.id, pending: true, createdAt: Date.now() };
+      const card = r.cardId && r.type === 'expense' && db.cards && cardById(r.cardId);
+      if (card) Object.assign(t, cardFields(card, t.date, 0));
+      db.txs.push(t);
       r.n++; made++;
     }
   }
@@ -1099,6 +1123,10 @@ ${catBar(r, s, max)}`).join('')}</div>
           <div class="bud-track" style="margin-top:10px"><div class="bud-fill" style="width:${Math.min(100, totalS / totalB * 100).toFixed(1)}%;background:${totalS > totalB ? 'var(--crit)' : totalS >= totalB * .8 ? 'var(--warn)' : 'var(--accent)'}"></div></div>
           <div class="bud-list">${withB.map(c => budRow(c, byCat.get(c.id) || 0)).join('')}</div>
         </div>` : ''}
+      <div class="card" id="cardCard">
+        <div class="card-h"><h2>Cartões</h2><button class="add-ico" id="newCard" aria-label="Novo cartão">${svgIcon('add')}</button></div>
+        ${db.cards.length ? db.cards.map(cardRow).join('') : `<p class="small muted" style="margin:0 0 4px">Nenhum cartão ainda</p>`}
+      </div>
       ${without.length ? `<div class="card"><h2>Sem limite</h2>${without.map(c => `
         <button class="row" data-bud="${c.id}">
           ${catIco(c)}
@@ -1211,11 +1239,18 @@ function deleteTx(id, row) {
   const idx = db.txs.findIndex(x => x.id === id);
   if (idx < 0) return;
   const tx = db.txs[idx];
+  if (tx.grp) return swipeRemove(row, () => { swOpen = null; deleteGroup(tx); });
   const finish = () => {
     db.txs.splice(idx, 1); save(); swOpen = null; render();
     toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
   };
   swipeRemove(row, finish);
+}
+// Compra parcelada: excluir uma parcela exclui a compra toda (com Desfazer)
+function deleteGroup(tx) {
+  const before = db.txs.slice(), n = db.txs.filter(t => t.grp === tx.grp).length;
+  db.txs = db.txs.filter(t => t.grp !== tx.grp); save(); render();
+  toast(`Compra excluída (${n} parcelas)`, 'Desfazer', () => { db.txs = before; save(); render(); });
 }
 function deleteRec(id, row) {
   const idx = db.recs.findIndex(x => x.id === id);
@@ -1290,6 +1325,13 @@ function confirmTx(t) {
     warn ? null : 'Desfazer', warn ? null : () => { t.pending = true; save(); render(); });
 }
 
+// Segunda linha do lançamento: cartão (e parcela), recorrente ou categoria
+function txSub(t, c) {
+  const card = t.cardId && cardById(t.cardId);
+  if (card) return svgIcon('card', 'rep') + esc(card.name) + (t.inst ? ` · ${t.inst[0]}/${t.inst[1]}` : '') + (t.note ? ' · ' + esc(c.name) : '');
+  if (t.recId && recById(t.recId)) return svgIcon('repeat', 'rep') + (t.note ? esc(c.name) : 'Recorrente');
+  return t.note ? esc(c.name) : '';
+}
 function txRow(t) {
   const c = catById(t.categoryId) || fallbackCat;
   const sign = t.type === 'income' ? '+' : '−';
@@ -1303,7 +1345,7 @@ function txRow(t) {
   </div>`;
   return `<button class="tx" data-tx="${t.id}">
     ${catIco(c)}
-    <span class="mid"><div class="t1">${esc(t.note || c.name)}</div><div class="t2">${t.recId && recById(t.recId) ? svgIcon('repeat', 'rep') + (t.note ? esc(c.name) : 'Recorrente') : t.note ? esc(c.name) : ''}</div></span>
+    <span class="mid"><div class="t1">${esc(t.note || c.name)}</div><div class="t2">${txSub(t, c)}</div></span>
     <span class="amt num ${t.type === 'income' ? 'in' : ''}">${sign}${money(t.amount)}</span>
   </button>`;
 }
@@ -1392,6 +1434,8 @@ const BIND = {
     $$('[data-bud]', el).forEach(b => b.onclick = () => openBudgetSheet(catById(b.dataset.bud)));
     $$('[data-goal]', el).forEach(b => b.onclick = () => openGoalSheet(goalById(b.dataset.goal)));
     $('#newGoal', el).onclick = () => openGoalEdit(null);
+    $$('[data-card]', el).forEach(b => b.onclick = () => openCardSheet(cardById(b.dataset.card)));
+    $('#newCard', el).onclick = () => openCardEdit(null);
   },
   ajustes(el) {
     const gi = $('#gIn', el), go = $('#gOut', el);
@@ -1648,23 +1692,32 @@ function openTxSheet(tx) {
   if (!catId) catId = defaultCat(type);
   const rec = tx && tx.recId ? recById(tx.recId) : null;
   let freq = dr ? dr.freq : 'none';
+  // Cartão: payId vazio = sem cartão; nInst = número de parcelas (só ao criar)
+  let payId = tx ? (tx.cardId && cardById(tx.cardId) ? tx.cardId : '') : dr && dr.payId && cardById(dr.payId) ? dr.payId : '';
+  let nInst = dr && dr.nInst ? dr.nInst : 1;
+  const inst = editing && tx.grp ? tx : null;            // parcela de compra parcelada: muda só valor, categoria e nota
+  const instCard = inst && cardById(inst.cardId);
 
   openSheet(`
     ${sheetHead('', editing ? hbSpacer : `<button class="hb" id="txClear" aria-label="Limpar">${svgIcon('broom')}</button>`, 'txTitle')}
-    ${typeSegHtml('txType')}
+    ${inst ? '' : typeSegHtml('txType')}
     <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="Valor"></div>
     <div class="cat-grid" id="txCats"></div>
-    <div class="seg date-seg" id="txDateSeg">
+    <div class="seg date-seg" id="txDateSeg" ${inst ? 'hidden' : ''}>
       <button data-d="0">Hoje</button>
       <button data-d="1">Ontem</button>
       <label id="txDateOther">${svgIcon('calendar')}<span>Outra data</span><input type="date" id="txDate" value="${tx ? tx.date : dr ? dr.date : todayStr()}" aria-label="Escolher data"></label>
     </div>
     <input type="text" id="txNote" placeholder="Nota (opcional)" value="${esc(tx ? tx.note : dr ? dr.note : '')}" maxlength="120">
-    ${rec ? `<button class="row" id="txRec" style="padding:12px 4px 0"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? ' · pausado' : ''}</span><span class="link" style="font-size:14px">Gerenciar</span></button>`
+    ${inst ? `<div class="opt-row">${svgIcon('card')}<span>${esc(instCard ? instCard.name : 'Cartão')}</span><span class="v">Parcela ${inst.inst[0]} de ${inst.inst[1]} · ${shortDay(inst.buy || inst.date)}</span></div>`
+      : db.cards.length ? `<button class="opt-row" id="txPayRow">${svgIcon('card')}<span>Cartão</span><span class="v" id="txPayV"></span>${CHEV}</button>
+         <div class="seg rep-seg pay-seg" id="txPay" hidden><button data-pay="">Nenhum</button>${db.cards.map(c => `<button data-pay="${c.id}">${esc(c.name)}</button>`).join('')}</div>
+         ${editing ? '' : `<div class="opt-row inst-row" id="txInstRow" hidden>${svgIcon('layers')}<span>Parcelas</span><span class="v num" id="txInstV"></span><button class="ib" data-inst="-1" aria-label="Menos parcelas">${svgIcon('minus')}</button><button class="ib" data-inst="1" aria-label="Mais parcelas">${svgIcon('add')}</button></div>`}` : ''}
+    ${inst ? '' : rec ? `<button class="row" id="txRec" style="padding:12px 4px 0"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? ' · pausado' : ''}</span><span class="link" style="font-size:14px">Gerenciar</span></button>`
       : `<button class="opt-row" id="txRepRow">${svgIcon('repeat')}<span>Repetir</span><span class="v" id="txRepV"></span>${CHEV}</button>
          <div class="seg rep-seg" id="txRep" hidden>${FREQS.map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div>`}
     <button class="btn primary block save-btn" id="txSave2">${tx && tx.pending ? 'Confirmar' : 'Salvar'}</button>
-    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? 'Pular este' : 'Excluir'}</button>` : ''}
+    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? 'Pular este' : inst ? 'Excluir compra' : 'Excluir'}</button>` : ''}
   `, (sheet, close) => {
         const amt = $('#txAmount', sheet);
     amountField(amt);
@@ -1676,7 +1729,31 @@ function openTxSheet(tx) {
         : (type === 'expense' ? 'Novo gasto' : 'Nova receita');
       $('#txCats', sheet).innerHTML = catGridHtml(type, catId);
       $$('[data-c]', sheet).forEach(b => b.onclick = () => { catId = b.dataset.c; paintType(); });
+      paintPay();
     };
+    // Cartão e parcelas (só para gasto)
+    const payRow = $('#txPayRow', sheet), paySeg = $('#txPay', sheet), instRow = $('#txInstRow', sheet);
+    const showPay = on => { if (!paySeg) return; paySeg.hidden = !on; payRow.classList.toggle('open', on); };
+    const paintPay = () => {
+      if (!payRow) return;
+      const exp = type === 'expense';
+      payRow.hidden = !exp; if (!exp) showPay(false);
+      const c = payId && cardById(payId);
+      $('#txPayV', sheet).textContent = c ? c.name : 'Nenhum';
+      $$('#txPay button', sheet).forEach(b => b.classList.toggle('on', b.dataset.pay === payId));
+      if (instRow) {
+        instRow.hidden = !(exp && c);
+        const n = exp && c ? nInst : 1, cents = parseAmount(amt.value);
+        $('#txInstV', sheet).textContent = n === 1 ? 'À vista' : cents ? `${n}x de ${money(Math.ceil(cents / n))}` : `${n}x`;
+        const rr = $('#txRepRow', sheet);
+        if (rr && n > 1) { freq = 'none'; $('#txRepV', sheet).textContent = 'Não'; $('#txRep', sheet).hidden = true; rr.classList.remove('open'); }
+        if (rr) rr.hidden = n > 1;
+      }
+    };
+    if (payRow) payRow.onclick = () => showPay(paySeg.hidden);
+    $$('#txPay button', sheet).forEach(b => b.onclick = () => { payId = b.dataset.pay; if (!payId) nInst = 1; paintPay(); showPay(false); });
+    $$('[data-inst]', sheet).forEach(b => b.onclick = () => { nInst = Math.max(1, Math.min(24, nInst + +b.dataset.inst)); paintPay(); });
+    amt.addEventListener('input', paintPay);
     $$('#txType button', sheet).forEach(b => b.onclick = () => {
       if (type === b.dataset.type) return;
       type = b.dataset.type; catId = defaultCat(type); paintType();
@@ -1719,12 +1796,31 @@ function openTxSheet(tx) {
       const note = $('#txNote', sheet).value.trim();
       let t = tx;
       const wasPending = editing && tx.pending;
-      if (editing) { Object.assign(tx, { type, amount: cents, categoryId: catId, date, note }); delete tx.pending; }
-      else db.txs.push(t = { id: uid(), type, amount: cents, categoryId: catId, date, note, createdAt: Date.now() });
+      const card = type === 'expense' && payId && cardById(payId);
+      const parts = !editing && card && nInst > 1 ? nInst : 1;
+      if (inst) {
+        tx.amount = cents;
+        for (const g of db.txs) if (g.grp === tx.grp) { g.categoryId = catId; g.note = note; }
+      } else if (editing) {
+        Object.assign(tx, { type, amount: cents, categoryId: catId, date, note }); delete tx.pending;
+        if (card) Object.assign(tx, cardFields(card, date, 0));
+        else { delete tx.cardId; delete tx.buy; delete tx.bill; }
+      } else if (parts > 1) {
+        // Parcelado: o centavo que sobra da divisão vai nas primeiras parcelas
+        const grp = uid(), base = Math.floor(cents / parts), rest = cents - base * parts;
+        for (let k = 0; k < parts; k++) {
+          const p = { id: uid(), type, amount: base + (k < rest ? 1 : 0), categoryId: catId, note, grp, inst: [k + 1, parts], ...cardFields(card, date, k), createdAt: Date.now() };
+          db.txs.push(p); if (!k) t = p;
+        }
+      } else {
+        db.txs.push(t = { id: uid(), type, amount: cents, categoryId: catId, date, note, createdAt: Date.now() });
+        if (card) Object.assign(t, cardFields(card, date, 0));
+      }
       db.settings.lastCat[type] = catId;
       let made = 0;
-      if (freq !== 'none') {
+      if (freq !== 'none' && !inst && parts === 1) {
         const r = { id: uid(), type, amount: cents, categoryId: catId, note, freq, start: date, n: 1, paused: false, createdAt: Date.now() };
+        if (card) r.cardId = card.id;
         db.recs.push(r); t.recId = r.id;
         made = runRecs();                                   // data no passado: lança os períodos que já venceram
       }
@@ -1734,13 +1830,14 @@ function openTxSheet(tx) {
       render();
       const warn = type === 'expense' && budgetAlerts(date.slice(0, 7)).find(a => a.cat.id === catId);
       if (warn) toast(warn.level === 'crit' ? `${warn.cat.name} passou do limite` : `${warn.cat.name}: ${Math.round(warn.pct * 100)}% do limite`);
+      else if (parts > 1) toast(`Compra em ${parts}x no ${card.name}`);
       else if (freq !== 'none') toast(made ? `Recorrente criado · ${made} para confirmar` : 'Recorrente criado');
       else toast(wasPending ? 'Confirmado' : editing ? 'Lançamento atualizado' : (type === 'expense' ? 'Gasto salvo' : 'Receita salva'));
     };
     $('#txSave2', sheet).onclick = doSave;
     const clr = $('#txClear', sheet);
     if (clr) clr.onclick = () => {
-      txDraft = null; type = 'expense'; catId = defaultCat(type); freq = 'none';
+      txDraft = null; type = 'expense'; catId = defaultCat(type); freq = 'none'; payId = ''; nInst = 1;
       amt.value = ''; amt.dispatchEvent(new Event('input')); dIn.value = todayStr(); $('#txNote', sheet).value = '';
       paintType(); paintDate(); paintFreq(); showRep(false);
       toast('Campos limpos');
@@ -1750,12 +1847,13 @@ function openTxSheet(tx) {
 
     const del = $('#txDel', sheet);
     if (del) del.onclick = () => {
+      if (inst) { close(); deleteGroup(tx); return; }
       const idx = db.txs.indexOf(tx);
       if (idx < 0) return;
       db.txs.splice(idx, 1); save(); close(); render();
       toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
     };
-    getDraft = () => ({ type, catId, freq, amount: amt.value, date: dIn.value, note: $('#txNote', sheet).value });
+    getDraft = () => ({ type, catId, freq, payId, nInst, amount: amt.value, date: dIn.value, note: $('#txNote', sheet).value });
   }, () => { if (!editing && !saved && getDraft) txDraft = getDraft(); });
 }
 
@@ -2057,18 +2155,174 @@ function openGoalEdit(g) {
   });
 }
 
+/* ---------- Cartões de crédito ---------- */
+// Cartão: { id, name, color, limit (centavos), close (dia do fechamento), due (dia do vencimento), paid: ['AAAA-MM'] }.
+// Nenhum número do cartão é pedido nem guardado.
+// Compra no cartão = lançamento de gasto com cardId, buy (data da compra) e bill ('AAAA-MM', mês em que a fatura vence).
+// Conta no saldo pelo mês da compra: em N parcelas viram N lançamentos (grp, inst [i, N]), a parcela i no mesmo dia, i-1 meses depois.
+const cardById = id => db.cards.find(c => c.id === id);
+const dateIn = (ym, d) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(Math.min(d, new Date(y, m, 0).getDate()))}`; };
+// Fatura de uma compra: a partir do dia do fechamento, vai para a fatura seguinte
+function billOf(card, ds) {
+  const ym = ds.slice(0, 7);
+  const closeYm = ds >= dateIn(ym, card.close) ? shiftMonth(ym, 1) : ym;
+  return card.due > card.close ? closeYm : shiftMonth(closeYm, 1);
+}
+const billClose = (card, ym) => dateIn(card.due > card.close ? ym : shiftMonth(ym, -1), card.close);
+const billDue = (card, ym) => dateIn(ym, card.due);
+const cardFields = (card, buy, k) => ({ cardId: card.id, buy, bill: shiftMonth(billOf(card, buy), k), date: dateIn(shiftMonth(buy.slice(0, 7), k), +buy.slice(8)) });
+// Recalcula as faturas depois de mudar fechamento ou vencimento
+function cardRefresh(card) {
+  for (const t of db.txs) if (t.cardId === card.id) Object.assign(t, cardFields(card, t.buy || t.date, t.inst ? t.inst[0] - 1 : 0));
+}
+const billPaid = (card, ym) => (card.paid || []).includes(ym);
+const billTxs = (card, ym) => db.txs.filter(t => t.cardId === card.id && t.bill === ym && !t.pending);
+const billTotal = (card, ym) => billTxs(card, ym).reduce((a, t) => a + (t.type === 'income' ? -t.amount : t.amount), 0);
+const curBill = card => billOf(card, todayStr());
+function billState(card, ym) {
+  if (billPaid(card, ym)) return 'paid';
+  const t = todayStr();
+  return t < billClose(card, ym) ? 'open' : t <= billDue(card, ym) ? 'closed' : 'late';
+}
+const BILL_STATE = { open: 'Aberta', closed: 'Fechada', late: 'Vencida', paid: 'Paga' };
+// Limite usado: tudo que está em faturas ainda não pagas (inclui parcelas futuras)
+const cardUsed = card => db.txs.reduce((a, t) => a + (t.cardId === card.id && !t.pending && !billPaid(card, t.bill) ? (t.type === 'income' ? -t.amount : t.amount) : 0), 0);
+const cardIco = c => `<span class="ico" style="${icoStyle(c.color)}">${svgIcon('card')}</span>`;
+const shortDay = ds => { const [, m, d] = ds.split('-').map(Number); return `${d} ${MONTHS_SHORT[m - 1]}`; };
+// Fatura que pede atenção: fechada ou vencida e não paga; senão a aberta
+function cardFocusBill(card) {
+  const cur = curBill(card);
+  const prev = shiftMonth(cur, -1);
+  const ps = billState(card, prev);
+  if ((ps === 'closed' || ps === 'late') && billTotal(card, prev) > 0) return prev;
+  return cur;
+}
+function cardRow(c) {
+  const ym = cardFocusBill(c), st = billState(c, ym), tot = billTotal(c, ym), used = cardUsed(c);
+  const free = c.limit - used, pct = c.limit ? Math.min(100, Math.max(0, used / c.limit * 100)) : 0;
+  const tone = st === 'late' ? 'var(--crit)' : st === 'closed' ? 'var(--warn)' : '';
+  return `<button class="bud ccard" data-card="${c.id}">
+    <div class="bud-top">${cardIco(c)}
+      <span class="mid"><div class="n">${esc(c.name)}</div><div class="s"${tone ? ` style="color:${tone}"` : ''}>Fatura ${BILL_STATE[st].toLowerCase()} · vence ${shortDay(billDue(c, ym))}</div></span>
+      <span class="num v">${money(tot)}</span></div>
+    ${c.limit ? `<div class="bud-track"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${free < 0 ? 'var(--crit)' : colorVar(c.color)}"></div></div>
+    <div class="small muted goal-sub"><span class="num">${free < 0 ? `${money(-free)} acima do limite` : `${money(free)} livre`}</span><span class="num">de ${money(c.limit)}</span></div>` : ''}
+  </button>`;
+}
+// Descrição curta da compra na fatura e na lista
+const instTag = t => t.inst ? ` ${t.inst[0]}/${t.inst[1]}` : '';
+
+// Fatura do cartão: anda entre os meses, lista as compras e marca como paga
+function openCardSheet(card, startYm) {
+  if (!card) return;
+  let ym = startYm || cardFocusBill(card);
+  const draw = sheet => {
+    const st = billState(card, ym), its = billTxs(card, ym).sort((a, b) => a.date.localeCompare(b.date)), tot = billTotal(card, ym);
+    const used = cardUsed(card), free = card.limit - used;
+    $('#bBody', sheet).innerHTML = `
+      <div class="stepper" style="margin-top:0"><button class="hb" id="bPrev" aria-label="Fatura anterior">${svgIcon('left')}</button><b>Fatura de ${MONTHS[+ym.slice(5) - 1]}${ym.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + ym.slice(0, 4) : ''}</b><button class="hb" id="bNext" aria-label="Próxima fatura">${svgIcon('right')}</button></div>
+      <div class="bill-tot num">${money(tot)}</div>
+      <p class="small muted bill-st"><span class="tag-st st-${st}">${BILL_STATE[st]}</span> fecha ${shortDay(billClose(card, ym))} · vence ${shortDay(billDue(card, ym))}</p>
+      ${card.limit ? `<p class="small muted" style="text-align:center;margin:0 0 4px"><span class="num">${free < 0 ? `${money(-free)} acima do limite` : `${money(free)} livre de ${money(card.limit)}`}</span></p>` : ''}
+      ${its.length ? `<div class="goal-deps"><h4>Compras</h4>${its.map(t => { const c = catById(t.categoryId) || fallbackCat; return `<button class="bill-it" data-btx="${t.id}"><span class="mid"><span class="t1">${esc(t.note || c.name)}${t.inst ? `<span class="muted">${instTag(t)}</span>` : ''}</span><span class="small muted">${shortDay(t.buy || t.date)} · ${esc(c.name)}</span></span><span class="num">${t.type === 'income' ? '+' : ''}${money(t.amount)}</span></button>`; }).join('')}</div>`
+        : `<p class="small muted" style="text-align:center;margin:18px 0 0">Nenhuma compra nesta fatura</p>`}`;
+    $('#bPrev', sheet).onclick = () => { ym = shiftMonth(ym, -1); draw(sheet); };
+    $('#bNext', sheet).onclick = () => { ym = shiftMonth(ym, 1); draw(sheet); };
+    const pay = $('#bPay', sheet);
+    pay.hidden = !tot && st !== 'paid';
+    pay.textContent = st === 'paid' ? 'Desmarcar paga' : 'Marcar como paga';
+    pay.className = 'btn block save-btn ' + (st === 'paid' ? '' : 'primary');
+  };
+  openSheet(`
+    ${sheetHead(esc(card.name), `<button class="hb" id="ccEdit" aria-label="Editar cartão">${svgIcon('pencil')}</button>`)}
+    <div id="bBody"></div>
+    <button class="btn primary block save-btn" id="bPay"></button>`, (sheet, close) => {
+    draw(sheet);
+    $('#bBody', sheet).addEventListener('click', e => {
+      const b = e.target.closest('[data-btx]'); if (!b) return;
+      close(); setTimeout(() => openTxSheet(db.txs.find(x => x.id === b.dataset.btx)), 200);
+    });
+    $('#bPay', sheet).onclick = () => {
+      card.paid = card.paid || [];
+      const was = billPaid(card, ym), m = ym;
+      card.paid = was ? card.paid.filter(x => x !== m) : [...card.paid, m];
+      save(); render(); draw(sheet);
+      toast(was ? 'Fatura em aberto' : 'Fatura paga', 'Desfazer', () => { card.paid = was ? [...card.paid, m] : card.paid.filter(x => x !== m); save(); render(); });
+    };
+    $('#ccEdit', sheet).onclick = () => { close(); setTimeout(() => openCardEdit(card), 200); };
+  });
+}
+
+// Cadastrar / editar cartão: só nome, cor, limite e os dias de fechamento e vencimento
+const daySelect = (id, v) => `<select id="${id}" aria-label="Dia">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === v ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>`;
+function openCardEdit(card) {
+  const editing = !!card;
+  const draft = card ? { ...card } : { name: '', color: 'violet', limit: 0, close: 1, due: 8 };
+  openSheet(`
+    ${sheetHead(editing ? 'Editar cartão' : 'Novo cartão')}
+    <div style="display:flex;justify-content:center;margin:2px 0 12px"><span class="ico big-ico" id="ccPrev">${svgIcon('card')}</span></div>
+    <input type="text" id="ccName" value="${esc(draft.name)}" maxlength="24" placeholder="Nome (ex.: Nubank)" style="text-align:center">
+    <div class="color-grid sec" id="ccColors">${COLORS.map(c => `<button data-color="${c}" style="background:${colorVar(c)}" aria-label="${c}"></button>`).join('')}</div>
+    <div class="amount-box"><span>R$</span><input id="ccLimit" inputmode="numeric" placeholder="0,00" value="${draft.limit ? centsToInput(draft.limit) : ''}" aria-label="Limite"></div>
+    <p class="muted small hint">Limite</p>
+    <label class="opt-row date-row">${svgIcon('calendar')}<span>Fecha dia</span><span class="v" id="ccCloseV"></span>${CHEV}${daySelect('ccClose', draft.close)}</label>
+    <label class="opt-row date-row">${svgIcon('calendar')}<span>Vence dia</span><span class="v" id="ccDueV"></span>${CHEV}${daySelect('ccDue', draft.due)}</label>
+    <button class="btn primary block save-btn" id="ccSave">Salvar</button>
+    ${editing ? `<button class="btn danger block sub-btns" id="ccDel">Excluir</button>` : ''}
+  `, (sheet, close) => {
+    const lim = $('#ccLimit', sheet);
+    amountField(lim);
+    const paint = () => {
+      $('#ccPrev', sheet).style.cssText = icoStyle(draft.color);
+      $$('#ccColors button', sheet).forEach(b => b.classList.toggle('on', b.dataset.color === draft.color));
+      $('#ccCloseV', sheet).textContent = $('#ccClose', sheet).value;
+      $('#ccDueV', sheet).textContent = $('#ccDue', sheet).value;
+    };
+    paint();
+    $$('#ccColors button', sheet).forEach(b => b.onclick = () => { draft.color = b.dataset.color; paint(); });
+    $('#ccClose', sheet).onchange = paint;
+    $('#ccDue', sheet).onchange = paint;
+    $('#ccName', sheet).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+    if (!editing) setTimeout(() => $('#ccName', sheet).focus(), 260);
+    $('#ccSave', sheet).onclick = () => {
+      const name = $('#ccName', sheet).value.trim();
+      if (!name) { toast('Dê um nome ao cartão'); $('#ccName', sheet).focus(); return; }
+      const close_ = +$('#ccClose', sheet).value, due = +$('#ccDue', sheet).value;
+      if (close_ === due) { toast('Fechamento e vencimento no mesmo dia'); return; }
+      Object.assign(draft, { name, limit: parseAmount(lim.value), close: close_, due });
+      if (editing) {
+        const moved = card.close !== close_ || card.due !== due;
+        Object.assign(card, draft);
+        if (moved) cardRefresh(card);
+      } else db.cards.push({ ...draft, id: uid(), paid: [], createdAt: Date.now() });
+      save(); close(); render(); toast('Cartão salvo');
+    };
+    const del = $('#ccDel', sheet);
+    if (del) del.onclick = async () => {
+      const n = db.txs.filter(t => t.cardId === card.id).length;
+      if (!await confirmSheet(`Excluir "${card.name}"?`, n ? 'As compras continuam nos lançamentos.' : '', 'Excluir', true)) return;
+      const idx = db.cards.indexOf(card);
+      db.cards.splice(idx, 1);
+      save(); close(); render();
+      toast('Cartão excluído', 'Desfazer', () => { db.cards.splice(idx, 0, card); save(); render(); });
+    };
+  });
+}
+
 /* ---------- Planilha (CSV) ---------- */
 // Campo de CSV: aspas quando tem separador, aspas ou quebra de linha
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const csvCell = v => { const t = String(v ?? ''); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 // Separador ";" e vírgula decimal: o Excel em português abre direto em colunas; o Google Sheets detecta sozinho
 function buildCsv(txs) {
-  const head = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor'];
+  const head = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Cartão'];
   const lines = txs.map(t => {
     const c = catById(t.categoryId) || fallbackCat;
     const [y, m, d] = t.date.split('-');
     const v = (t.type === 'income' ? '' : '-') + (t.amount / 100).toFixed(2).replace('.', ',');
-    return [`${d}/${m}/${y}`, t.type === 'income' ? 'Receita' : 'Gasto', c.name, t.note || '', v].map(csvCell).join(';');
+    const card = t.cardId && cardById(t.cardId);
+    const desc = (t.note || '') + (t.inst ? `${t.note ? ' ' : ''}(${t.inst[0]}/${t.inst[1]})` : '');
+    return [`${d}/${m}/${y}`, t.type === 'income' ? 'Receita' : 'Gasto', c.name, desc, v, card ? card.name : ''].map(csvCell).join(';');
   });
   return '﻿' + [head.join(';'), ...lines].join('\r\n') + '\r\n';
 }
@@ -2146,6 +2400,7 @@ async function importBackup(file) {
   d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings, { lastBackup: Date.now() });
   if (!Array.isArray(d.recs)) d.recs = [];
   if (!Array.isArray(d.goals)) d.goals = [];
+  if (!Array.isArray(d.cards)) d.cards = [];
   db = migrateIcons(d); runRecs(); save(); applyTheme(); render(); toast('Backup restaurado');
 }
 
@@ -2172,6 +2427,7 @@ const TOUR = [
   { tab: 'resumo', el: ['#main .bars', '#main .card'], card: true, t: 'Resumo', p: 'Saldo e gastos do mês. Toque numa categoria para ver os lançamentos; na Evolução, toque num mês.' },
   { tab: 'lista', el: ['#results .sw', '.search'], t: 'Lançamentos', p: 'Arraste um lançamento para a esquerda e toque na lixeira para excluir. Dá para desfazer.' },
   { tab: 'orcamento', el: ['#main [data-bud]', '#main .card'], t: 'Orçamento', p: 'Toque numa categoria para definir um limite. Vale todo mês, com aviso aos 80% e ao passar.' },
+  { tab: 'orcamento', el: ['#cardCard'], t: 'Cartões', p: 'Cadastre só nome, limite, fechamento e vencimento. A compra conta no mês em que foi feita; parcelas caem nas faturas seguintes.' },
   { tab: 'orcamento', el: ['#goalCard'], t: 'Metas', p: 'Cada valor guardado entra como gasto do dia. O app mostra quanto guardar por mês.' },
   { tab: 'ajustes', el: ['#acctCard'], t: 'Conta Google', p: 'Seus dados ficam no Google Drive. Trocou de iPhone? É só entrar de novo.' },
   { tab: 'ajustes', el: ['#recCard'], t: 'Recorrentes', p: 'Salário, aluguel e assinaturas entram sozinhos como previstos. Só contam depois de Confirmar.' },
