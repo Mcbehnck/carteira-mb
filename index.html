@@ -407,32 +407,23 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   .toast button { color: var(--accent); font-weight: 700; margin-left: 10px; pointer-events: auto; }
-  /* Tutorial: telas em sequência na primeira abertura; também em Ajustes > Ver tutorial */
-  .tour { position: fixed; inset: 0; z-index: 150; background: var(--bg); display: flex; flex-direction: column;
-    padding: calc(var(--safe-t) + 8px) 0 calc(var(--safe-b) + 16px); animation: fade .25s ease; }
+  /* Tutorial: balões que apontam para os botões reais do app (primeira abertura e Ajustes > Ver tutorial) */
+  .tour { position: fixed; inset: 0; z-index: 150; animation: fade .25s ease; }
   .tour.out { animation: spOut .25s ease-in forwards; }
-  .tour-top { display: flex; justify-content: flex-end; padding: 0 12px; min-height: 44px; }
-  .tour-top button { padding: 10px 12px; color: var(--text-2); font-size: 15px; font-weight: 500; }
-  .tour-view { flex: 1; overflow: hidden; touch-action: pan-y; }
-  .tour-track { display: flex; height: 100%; }
-  .tour-track.anim { transition: transform .34s cubic-bezier(.2,.8,.2,1); }
-  .tour-pg { flex: none; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 32px 40px; }
-  .tour-pg .ico { width: 96px; height: 96px; margin-bottom: 28px; }
-  .tour-pg .ico svg { width: 44px; height: 44px; }
-  .tour-pg.on .ico { animation: spIn .35s cubic-bezier(.2,.9,.3,1.2) both; }
-  .tour-pg h2 { margin: 0 0 10px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
-  .tour-pg p { margin: 0; max-width: 320px; font-size: 16px; line-height: 1.45; color: var(--text-2); }
-  .tour-pg .where { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; padding: 6px 12px; border-radius: 999px;
-    background: var(--card); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; color: var(--text-2); }
-  .tour-pg .where svg { width: 15px; height: 15px; }
-  .tour-dots { display: flex; justify-content: center; gap: 7px; margin-bottom: 18px; }
-  .tour-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); transition: width .25s, background .25s; }
-  .tour-dots i.on { width: 20px; background: var(--accent); }
-  .tour-foot { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 16px; }
-  .tour-foot .btn { min-height: 50px; font-size: 17px; }
-  .tour-foot .link-btn { margin-top: 2px; }
-  .tour-foot .link-btn.off { visibility: hidden; }
-  @media (prefers-reduced-motion: reduce) { .tour, .tour-pg.on .ico { animation: none; } .tour-track.anim { transition: none; } }
+  .tour-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(0,0,0,.62); pointer-events: none;
+    transition: left .35s cubic-bezier(.2,.8,.2,1), top .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1), border-radius .35s; }
+  .tour-hole.none { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; }
+  .tour-tip { position: fixed; left: 16px; right: 16px; max-width: 380px; margin: 0 auto; background: var(--card); border-radius: 16px; padding: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.25); transition: opacity .2s; }
+  .tour-tip.hide { opacity: 0; }
+  .tour-tip .arr { position: absolute; width: 16px; height: 16px; background: var(--card); transform: rotate(45deg); border-radius: 3px; }
+  .tour-tip h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+  .tour-tip p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--text-2); }
+  .tour-tip .tf { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  .tour-tip .tn { flex: 1; font-size: 13px; color: var(--text-2); }
+  .tour-tip .tf .skip { padding: 10px 8px; color: var(--text-2); font-size: 15px; font-weight: 500; }
+  .tour-tip .tf .btn { min-height: 40px; padding: 8px 18px; }
+  @media (prefers-reduced-motion: reduce) { .tour, .tour-hole { animation: none; transition: none; } }
   /* Abertura: cifrão saindo da carteira */
   .splash {
     position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
@@ -2170,99 +2161,103 @@ function toast(msg, actionLabel, action) {
 }
 
 /* ---------- Tutorial ---------- */
-// Aparece uma vez, na primeira abertura de quem ainda não tem dados; depois fica em Ajustes > Ver tutorial.
-// A marca de "já viu" fica só neste aparelho (não vai para o Drive).
+// Balões que apontam para os botões reais. Aparece uma vez, na primeira abertura de quem ainda
+// não tem dados; depois fica em Ajustes > Ver tutorial. A marca fica só neste aparelho (não vai ao Drive).
 const TOUR_KEY = 'fin:tour';
-const TAB_ICO = {
-  resumo: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-  lista: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-};
-const tabIco = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[k] || ICONS[k]}</svg>`;
-const AJ = ['gear', 'Ajustes'], OR = ['wallet', 'Orçamento'], MAIS = ['add', 'Botão +'];
+// el: onde apontar (o primeiro que existir); u: junta vários elementos num destaque só; card: destaca o cartão inteiro
 const TOUR = [
-  { icon: 'wallet', color: 'blue', t: 'Bem-vindo', p: 'Seus gastos e receitas num lugar só. Veja o básico em poucos passos.' },
-  { icon: 'add', color: 'blue', t: 'Lançar', p: 'Toque no + para lançar um gasto ou receita. O valor entra como no app do banco.', w: MAIS },
-  { icon: 'broom', color: 'gray', t: 'Fechar e limpar', p: 'Puxe o painel para baixo para fechar: o rascunho fica guardado. A vassoura limpa tudo.', w: MAIS },
-  { icon: 'trash', color: 'red', t: 'Excluir', p: 'Arraste a linha para a esquerda e toque na lixeira. Dá para desfazer.', w: ['lista', 'Lançamentos'] },
-  { icon: 'calendar', color: 'violet', t: 'Trocar o mês', p: 'Toque no mês para abrir a grade, ou arraste o mês para os lados.' },
-  { icon: 'resumo', color: 'aqua', t: 'Resumo', p: 'Toque numa categoria para ver os lançamentos dela. Na Evolução, toque num mês.', w: ['resumo', 'Resumo'] },
-  { icon: 'wallet', color: 'orange', t: 'Orçamento', p: 'Defina um limite por categoria. Vale todo mês, com aviso aos 80% e ao passar.', w: OR },
-  { icon: 'target', color: 'green', t: 'Metas', p: 'Cada valor guardado entra como gasto do dia. O app mostra quanto guardar por mês.', w: OR },
-  { icon: 'repeat', color: 'magenta', t: 'Recorrentes', p: 'Salário, aluguel e assinaturas entram sozinhos como previstos. Só contam depois de Confirmar.', w: AJ },
-  { icon: 'cloud', color: 'blue', t: 'Seus dados', p: 'Entre com Google para guardar tudo no Drive. Trocou de iPhone? É só entrar de novo.', w: AJ },
-  { icon: 'receipt', color: 'yellow', t: 'Backup e planilha', p: 'Exporte um backup ou um CSV que abre no Excel e no Google Sheets.', w: AJ },
-  { icon: 'tag', color: 'violet', t: 'Categorias', p: 'Comece escolhendo categorias prontas. Nada do que você já tem é apagado.', w: AJ, last: true },
+  { t: 'Bem-vindo', p: 'Um tour rápido pelo app. Leva menos de um minuto.' },
+  { tab: 'resumo', el: ['#addBtn'], t: 'Lançar', p: 'Toque no + para lançar um gasto ou receita. Puxe o painel para baixo para fechar; o rascunho fica guardado.' },
+  { tab: 'resumo', el: ['#mCur'], t: 'Trocar o mês', p: 'Toque para escolher o mês, ou arraste para os lados.' },
+  { tab: 'resumo', el: ['#main .bars', '#main .card'], card: true, t: 'Resumo', p: 'Saldo e gastos do mês. Toque numa categoria para ver os lançamentos; na Evolução, toque num mês.' },
+  { tab: 'lista', el: ['#results .sw', '.search'], t: 'Lançamentos', p: 'Arraste um lançamento para a esquerda e toque na lixeira para excluir. Dá para desfazer.' },
+  { tab: 'orcamento', el: ['#main [data-bud]', '#main .card'], t: 'Orçamento', p: 'Toque numa categoria para definir um limite. Vale todo mês, com aviso aos 80% e ao passar.' },
+  { tab: 'orcamento', el: ['#goalCard'], t: 'Metas', p: 'Cada valor guardado entra como gasto do dia. O app mostra quanto guardar por mês.' },
+  { tab: 'ajustes', el: ['#acctCard'], t: 'Conta Google', p: 'Seus dados ficam no Google Drive. Trocou de iPhone? É só entrar de novo.' },
+  { tab: 'ajustes', el: ['#recCard'], t: 'Recorrentes', p: 'Salário, aluguel e assinaturas entram sozinhos como previstos. Só contam depois de Confirmar.' },
+  { tab: 'ajustes', el: ['#presetCat'], t: 'Categorias prontas', p: 'Escolha categorias com ícone e cor já prontos. Nada do que você já tem é apagado.' },
+  { tab: 'ajustes', u: ['#csvCard', '#backupCard'], t: 'Planilha e backup', p: 'CSV abre no Excel e no Google Sheets. O backup guarda tudo num arquivo.' },
+  { tab: 'ajustes', el: ['#tourBtn'], t: 'Pronto', p: 'Para ver este tour de novo, toque aqui.' },
 ];
 function openTour() {
   if ($('.tour')) return;
-  let i = 0;
+  let i = 0, tm;
   const n = TOUR.length;
   const el = document.createElement('div');
   el.className = 'tour';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', 'Tutorial');
-  el.innerHTML = `
-    <div class="tour-top"><button id="tSkip">Pular</button></div>
-    <div class="tour-view"><div class="tour-track">${TOUR.map(s => `
-      <section class="tour-pg">
-        <span class="ico" style="${icoStyle(s.color)}">${tabIco(s.icon)}</span>
-        <h2>${s.t}</h2><p>${s.p}</p>
-        ${s.w ? `<span class="where">${tabIco(s.w[0])}${s.w[1]}</span>` : ''}
-      </section>`).join('')}</div></div>
-    <div class="tour-dots">${TOUR.map(() => '<i></i>').join('')}</div>
-    <div class="tour-foot">
-      <button class="btn primary block" id="tNext"></button>
-      <button class="link-btn" id="tAlt">Agora não</button>
-    </div>`;
+  el.innerHTML = `<div class="tour-hole none"></div>
+    <div class="tour-tip hide" aria-live="polite"><span class="arr"></span><h3></h3><p></p>
+      <div class="tf"><span class="tn"></span><button class="skip">Pular</button><button class="btn primary next"></button></div></div>`;
   document.body.appendChild(el);
-  const track = $('.tour-track', el), view = $('.tour-view', el);
-  const go = (k, anim = true) => {
-    i = Math.max(0, Math.min(n - 1, k));
-    track.classList.toggle('anim', anim);
-    track.style.transform = `translateX(${-i * 100}%)`;
-    $$('.tour-pg', el).forEach((p, j) => p.classList.toggle('on', j === i));
-    $$('.tour-dots i', el).forEach((d, j) => d.classList.toggle('on', j === i));
-    const last = !!TOUR[i].last;
-    $('#tNext', el).textContent = last ? 'Escolher categorias' : i ? 'Continuar' : 'Começar';
-    $('#tAlt', el).classList.toggle('off', !last);
-    $('#tSkip', el).style.visibility = last ? 'hidden' : '';
+  const hole = $('.tour-hole', el), tip = $('.tour-tip', el), arr = $('.arr', tip);
+  const find = s => {
+    if (s.u) { const els = s.u.map(q => $(q)).filter(Boolean); return els.length ? els : null; }
+    for (const q of s.el || []) { const e = $(q); if (e) return [s.card ? (e.closest('.card') || e) : e]; }
+    return null;
   };
-  const close = then => {
-    try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
-    el.classList.add('out');
-    setTimeout(() => { el.parentNode && el.parentNode.removeChild(el); if (then) then(); }, 240);
-  };
-  $('#tSkip', el).onclick = () => close();
-  $('#tAlt', el).onclick = () => close();
-  $('#tNext', el).onclick = () => TOUR[i].last ? close(() => openPresetSheet('expense')) : go(i + 1);
-  // Arrastar para os lados troca a tela
-  let x0 = null, y0 = 0, dx = 0, horiz = false;
-  view.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, { passive: true });
-  view.addEventListener('touchmove', e => {
-    if (x0 === null) return;
-    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
-    if (!horiz) {
-      if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) { horiz = true; track.classList.remove('anim'); }
-      else if (Math.abs(my) > 8) { x0 = null; return; }
-      else return;
+  const place = () => {
+    const s = TOUR[i], els = find(s);
+    if (!els) {
+      hole.classList.add('none');
+      arr.style.display = 'none';
+      tip.style.top = '50%'; tip.style.bottom = ''; tip.style.transform = 'translateY(-50%)';
+    } else {
+      const rs = els.map(e => e.getBoundingClientRect());
+      const r = { left: Math.min(...rs.map(x => x.left)), top: Math.min(...rs.map(x => x.top)), right: Math.max(...rs.map(x => x.right)), bottom: Math.max(...rs.map(x => x.bottom)) };
+      const pad = 6;
+      hole.classList.remove('none');
+      Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.right - r.left + pad * 2 + 'px', height: r.bottom - r.top + pad * 2 + 'px' });
+      tip.style.transform = '';
+      // Balão embaixo se couber; senão em cima; sem espaço, do lado que tiver mais (sem sair da tela)
+      const H = innerHeight, th = tip.offsetHeight + 24, up = r.top - pad, down = H - r.bottom - pad - 70;
+      const below = down >= th || (up < th && down >= up);
+      if (below) { tip.style.top = Math.min(r.bottom + pad + 14, H - 70 - tip.offsetHeight) + 'px'; tip.style.bottom = ''; }
+      else { tip.style.bottom = Math.min(H - r.top + pad + 14, H - 16 - tip.offsetHeight) + 'px'; tip.style.top = ''; }
+      const tr = tip.getBoundingClientRect();
+      const cx = Math.max(tr.left + 22, Math.min(tr.right - 22, (r.left + r.right) / 2));
+      arr.style.display = '';
+      arr.style.left = cx - tr.left - 8 + 'px';
+      arr.style.top = below ? '-7px' : ''; arr.style.bottom = below ? '' : '-7px';
     }
-    dx = mx;
-    if ((i === 0 && dx > 0) || (i === n - 1 && dx < 0)) dx /= 3;
-    track.style.transform = `translateX(calc(${-i * 100}% + ${dx}px))`;
-    e.preventDefault();
-  }, { passive: false });
-  const end = () => {
-    if (x0 === null) return;
-    x0 = null;
-    if (!horiz) return;
-    const w = view.clientWidth;
-    go(dx < -w * 0.18 ? i + 1 : dx > w * 0.18 ? i - 1 : i);
+    tip.classList.remove('hide');
   };
-  view.addEventListener('touchend', end);
-  view.addEventListener('touchcancel', end);
-  go(0, false);
+  const go = k => {
+    i = k;
+    const s = TOUR[i];
+    tip.classList.add('hide');
+    clearTimeout(tm);
+    tm = setTimeout(() => {
+      if (s.tab && ui.tab !== s.tab) { ui.tab = s.tab; render(); toTop(); }
+      $('h3', tip).textContent = s.t;
+      $('p', tip).textContent = s.p;
+      $('.tn', tip).textContent = `${i + 1} de ${n}`;
+      $('.next', tip).textContent = i === n - 1 ? 'Concluir' : i ? 'Próximo' : 'Começar';
+      $('.skip', tip).style.display = i === n - 1 ? 'none' : '';
+      const els = find(s);
+      // Rola só o necessário para o destaque e o balão caberem na tela
+      if (els && els[0].closest('#scroller')) {
+        const sc = $('#scroller'), rs = els.map(e => e.getBoundingClientRect());
+        const top = Math.min(...rs.map(x => x.top)), bot = Math.max(...rs.map(x => x.bottom));
+        if (top < 110 || bot > innerHeight - 260) sc.scrollTop += top - 130;
+      }
+      setTimeout(place, 60);
+    }, 160);
+  };
+  const close = () => {
+    try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+    removeEventListener('resize', place);
+    el.classList.add('out');
+    setTimeout(() => { el.parentNode && el.parentNode.removeChild(el); }, 240);
+    if (ui.tab !== 'resumo') { ui.tab = 'resumo'; render(); }
+    toTop();
+  };
+  $('.next', tip).onclick = () => i === n - 1 ? close() : go(i + 1);
+  $('.skip', tip).onclick = close;
+  addEventListener('resize', place);
+  go(0);
 }
 
 /* ---------- Início ---------- */
