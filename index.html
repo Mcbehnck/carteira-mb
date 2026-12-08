@@ -352,6 +352,9 @@
   .cat-btn .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
   .cat-btn.on { color: var(--text); font-weight: 600; }
   .cat-btn.on .ico { background: var(--cc) !important; color: #fff !important; }
+  .cat-btn.got { opacity: .35; }
+  .fsheet .preset-grid { margin-top: 14px; }
+  .btn:disabled { opacity: .45; }
   /* Novo lançamento */
   [hidden] { display: none !important; }
   .fsheet .sheet-h .hb { width: 40px; height: 40px; display: grid; place-items: center; color: var(--text-2); border-radius: 10px; }
@@ -551,6 +554,26 @@ const DEFAULT_CATS = [
   ['Freela', 'briefcase', 'blue', 'income'],
   ['Outras receitas', 'plus', 'gray', 'income'],
 ];
+// Preset de categorias (Ajustes > Categorias > Categorias prontas): o usuário escolhe quais adicionar
+const PRESET_CATS = {
+  expense: [
+    ['Mercado', 'cart', 'green'], ['Alimentação', 'utensils', 'orange'], ['Café', 'coffee', 'brown'],
+    ['Transporte', 'car', 'blue'], ['Combustível', 'fuel', 'red'], ['Ônibus', 'bus', 'aqua'],
+    ['Moradia', 'home', 'violet'], ['Luz', 'bulb', 'yellow'], ['Água', 'droplet', 'blue'],
+    ['Internet', 'wifi', 'violet'], ['Celular', 'phone', 'gray'], ['Contas', 'receipt', 'yellow'],
+    ['Saúde', 'heart', 'red'], ['Farmácia', 'pill', 'green'], ['Academia', 'dumbbell', 'orange'],
+    ['Beleza', 'scissors', 'magenta'], ['Lazer', 'ticket', 'magenta'], ['Assinaturas', 'film', 'red'],
+    ['Jogos', 'gamepad', 'violet'], ['Viagem', 'plane', 'aqua'], ['Compras', 'bag', 'aqua'],
+    ['Roupas', 'shirt', 'blue'], ['Presentes', 'gift', 'magenta'], ['Educação', 'book', 'brown'],
+    ['Cursos', 'cap', 'blue'], ['Pets', 'paw', 'brown'], ['Manutenção', 'wrench', 'gray'],
+    ['Cartão', 'card', 'orange'], ['Impostos', 'bank', 'gray'], ['Outros', 'box', 'gray'],
+  ],
+  income: [
+    ['Salário', 'cash', 'green'], ['Freela', 'briefcase', 'blue'], ['Investimentos', 'trend', 'violet'],
+    ['Rendimentos', 'coins', 'yellow'], ['Vendas', 'tag', 'orange'], ['Aluguel', 'home', 'aqua'],
+    ['Reembolso', 'receipt', 'gray'], ['Presentes', 'gift', 'magenta'], ['Outras receitas', 'plus', 'gray'],
+  ],
+};
 
 /* ---------- Utilitários ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1097,6 +1120,7 @@ ${catBar(r, s, max)}`).join('')}</div>
         <div class="cat-grid">${cats.map(c => `
           <button class="cat-btn" data-editcat="${c.id}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')}
         </div>
+        <button class="link-btn" id="presetCat">Categorias prontas</button>
       </div>
       <div class="card">
         <h2>Aparência</h2>
@@ -1361,6 +1385,7 @@ const BIND = {
     $$('.rec-sw', el).forEach(r => bindSwipe(r, deleteRec));
     $('#newRec', el).onclick = () => openRecSheet(null);
     $('#newCat', el).onclick = () => openCatSheet(null, ui.catType);
+    $('#presetCat', el).onclick = () => openPresetSheet(ui.catType);
     $$('#catTypeSeg button', el).forEach(b => b.onclick = () => { ui.catType = b.dataset.ct; render(); });
     $$('#themeSeg button', el).forEach(b => b.onclick = () => {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
@@ -1857,6 +1882,52 @@ function openCatSheet(cat, newType) {
       for (const k in db.settings.lastCat) if (db.settings.lastCat[k] === cat.id) delete db.settings.lastCat[k];
       if (ui.fCat === cat.id) ui.fCat = '';
       save(); close(); render(); toast('Categoria excluída');
+    };
+  });
+}
+
+// Categorias prontas: grade com o preset; as que o usuário já tem (mesmo nome) aparecem apagadas.
+// Só adiciona: nada do que existe é alterado.
+const normName = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+function openPresetSheet(startType) {
+  let type = startType || 'expense';
+  const has = t => new Set(db.cats.filter(c => c.type === t).map(c => normName(c.name)));
+  const pick = { expense: new Set(), income: new Set() };
+  for (const t in PRESET_CATS) { const h = has(t); PRESET_CATS[t].forEach(([n]) => { if (!h.has(normName(n))) pick[t].add(n); }); }
+  openSheet(`
+    ${sheetHead('Categorias prontas')}
+    ${typeSegHtml('pType')}
+    <div class="cat-grid preset-grid" id="pGrid"></div>
+    <button class="btn primary block save-btn" id="pSave"></button>
+  `, (sheet, close) => {
+    const paint = () => {
+      const h = has(type);
+      $$('#pType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
+      $('#pGrid', sheet).innerHTML = PRESET_CATS[type].map(([name, icon, color]) => {
+        const got = h.has(normName(name));
+        return `<button class="cat-btn ${got ? 'got' : pick[type].has(name) ? 'on' : ''}" data-p="${esc(name)}" ${got ? 'disabled' : ''} style="--cc:${colorVar(color)}">${catIco({ icon, color })}<span class="nm">${esc(name)}</span></button>`;
+      }).join('');
+      $$('#pGrid [data-p]', sheet).forEach(b => b.onclick = () => {
+        const n = b.dataset.p; pick[type].has(n) ? pick[type].delete(n) : pick[type].add(n); paint();
+      });
+      const n = pick.expense.size + pick.income.size;
+      const btn = $('#pSave', sheet);
+      btn.textContent = n ? `Adicionar ${n}` : 'Adicionar';
+      btn.disabled = !n;
+    };
+    paint();
+    $$('#pType button', sheet).forEach(b => b.onclick = () => { type = b.dataset.type; paint(); });
+    $('#pSave', sheet).onclick = () => {
+      let n = 0;
+      for (const t in PRESET_CATS) {
+        const h = has(t);
+        PRESET_CATS[t].forEach(([name, icon, color]) => {
+          if (!pick[t].has(name) || h.has(normName(name))) return;
+          db.cats.push({ id: uid(), name, icon, color, type: t, budget: 0 }); n++;
+        });
+      }
+      if (!n) return;
+      save(); close(); render(); toast(n === 1 ? '1 categoria adicionada' : `${n} categorias adicionadas`);
     };
   });
 }
