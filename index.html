@@ -353,7 +353,10 @@
   .cat-btn.on { color: var(--text); font-weight: 600; }
   .cat-btn.on .ico { background: var(--cc) !important; color: #fff !important; }
   .cat-btn.got { opacity: .35; }
-  .fsheet .preset-grid { margin-top: 14px; }
+  /* Mesma altura para Gasto e Receita; a grade rola por dentro */
+  .fsheet .preset-grid { margin-top: 14px; height: 340px; overflow-y: auto; overscroll-behavior: contain; align-content: start; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 20px; }
+  .preset-grid::-webkit-scrollbar { display: none; }
   .btn:disabled { opacity: .45; }
   /* Novo lançamento */
   [hidden] { display: none !important; }
@@ -1479,6 +1482,9 @@ function dragToClose(sheet, close) {
   sheet.addEventListener('touchstart', e => {
     y0 = null;
     if (sheet.scrollTop > 0 || e.touches.length > 1) return;
+    // Área com rolagem própria (ex.: grade de categorias prontas): só fecha se ela estiver no topo
+    const inner = e.target.closest && e.target.closest('.in-scroll');
+    if (inner && inner.scrollTop > 0) return;
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = Date.now(); active = false;
   }, { passive: true });
   sheet.addEventListener('touchmove', e => {
@@ -1897,7 +1903,7 @@ function openPresetSheet(startType) {
   openSheet(`
     ${sheetHead('Categorias prontas')}
     ${typeSegHtml('pType')}
-    <div class="cat-grid preset-grid" id="pGrid"></div>
+    <div class="cat-grid preset-grid in-scroll" id="pGrid"></div>
     <button class="btn primary block save-btn" id="pSave"></button>
   `, (sheet, close) => {
     const paint = () => {
@@ -1916,7 +1922,7 @@ function openPresetSheet(startType) {
       btn.disabled = !n;
     };
     paint();
-    $$('#pType button', sheet).forEach(b => b.onclick = () => { type = b.dataset.type; paint(); });
+    $$('#pType button', sheet).forEach(b => b.onclick = () => { type = b.dataset.type; paint(); $('#pGrid', sheet).scrollTop = 0; });
     $('#pSave', sheet).onclick = () => {
       let n = 0;
       for (const t in PRESET_CATS) {
