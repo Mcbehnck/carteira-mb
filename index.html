@@ -283,6 +283,12 @@
   .evo-s { font-size: 11px; color: var(--text-2); }
   .evo-s.out { color: var(--out); }
   .ins-list { display: flex; flex-direction: column; }
+  .ins-go { display: inline-flex; align-items: center; gap: 1px; height: 28px; padding: 0 6px 0 8px; margin: -6px -4px 0 0; border-radius: 999px; color: var(--c-orange); background: color-mix(in srgb, var(--c-orange) 15%, transparent); }
+  .ins-go svg { width: 16px; height: 16px; }
+  .ins-go svg:last-child { width: 14px; height: 14px; animation: insNudge 1.6s ease-in-out infinite; }
+  @keyframes insNudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(2px); } }
+  @media (prefers-reduced-motion: reduce) { .ins-go svg:last-child { animation: none; } }
+  .ins-go:active { opacity: .6; }
   #insCard h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #insCard { scroll-margin: 90px 0 110px; }
   .ins-alert { background: color-mix(in srgb, var(--crit) 8%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--crit) 45%, transparent), var(--shadow); }
@@ -697,6 +703,8 @@ const ICONS = {
   right: '<path d="m9 6 6 6-6 6"/>',
   layers: '<path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
   minus: '<path d="M5 12h14"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
 const PICK_ICONS = ['cart','utensils','coffee','car','fuel','bus','home','bulb','droplet','phone','wifi','receipt','pill','heart','dumbbell','scissors','ticket','film','gamepad','plane','sun','bag','shirt','gift','book','cap','paw','wrench','card','bank','box','tag','cash','wallet','briefcase','trend','coins','plus'];
@@ -1305,18 +1313,17 @@ const VIEWS = {
     const incTot = inc.reduce((a, r) => a + r.v, 0), incMax = inc.length ? inc[0].v : 0;
     const pend = db.txs.filter(t => t.pending).sort((a, b) => a.date.localeCompare(b.date));
     const ovl = ui.month <= todayStr().slice(0, 7) ? overLimits(ui.month) : [];
-    const insAlert = ovl.length === 1 ? `<b>${esc(ovl[0].c.name)}</b> passou do limite` : ovl.length ? `<b>${ovl.length} limites</b> passaram` : '';
+    const insAlert = ovl.length === 1 ? `${esc(ovl[0].c.name)} passou do limite` : ovl.length ? `${ovl.length} limites passaram` : '';
     const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `<div class="cols"><div class="col">
       <div class="card">
-        <h2>Saldo do mês</h2>
+        <div class="card-h" style="margin-bottom:12px"><h2>Saldo do mês</h2>${insAlert ? `<button class="ins-go" id="goIns" aria-label="${insAlert}: ver insights">${svgIcon('alert')}${svgIcon('down')}</button>` : ''}</div>
         <div class="balance num ${s.bal < 0 ? 'out' : ''}">${money(s.bal)}</div>
         <div class="io">
           <div><div class="lbl"><i style="background:var(--in)"></i>Entrou</div><div class="val num">${money(s.inc)}</div></div>
           <div><div class="lbl"><i style="background:var(--out)"></i>Saiu</div><div class="val num">${money(s.exp)}</div></div>
         </div>
       </div>
-      ${insAlert ? `<div class="alerts"><div class="alert crit">${insAlert}<br><button class="act" id="goIns" style="color:#fff">Ver insights</button></div></div>` : ''}
       ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 previsto para confirmar' : `${pend.length} previstos para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
       ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">Login do Google expirou<br><button class="act" id="goLogin" style="color:var(--accent-ink)">Entrar</button></div></div>` : ''}
       ${backupDue ? `<div class="alerts"><div class="alert">Último backup há mais de 30 dias<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
