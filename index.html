@@ -284,6 +284,12 @@
   .evo-s { font-size: 11px; color: var(--text-2); }
   .evo-s.out { color: var(--out); }
   .ins-list { display: flex; flex-direction: column; }
+  .ins-pick { margin: 4px 0 8px; }
+  .ins-opt .mid { font-size: 15px; }
+  .ins-opt .ck { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); color: transparent; }
+  .ins-opt .ck svg { width: 16px; height: 16px; }
+  .ins-opt.on .ck { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ins-opt:not(.on) .ico { filter: grayscale(1); opacity: .5; }
   .ins-go { display: inline-flex; align-items: center; gap: 1px; height: 28px; padding: 0 6px 0 8px; margin: -6px -4px 0 0; border-radius: 999px; --tone: var(--c-orange); color: var(--tone); background: color-mix(in srgb, var(--tone) 15%, transparent); }
   .ins-go.crit { --tone: var(--crit); }
   .ins-go svg { width: 16px; height: 16px; }
@@ -713,6 +719,7 @@ const ICONS = {
   minus: '<path d="M5 12h14"/>',
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
 };
 // Ícones que aparecem na grade do editor de categoria
 const PICK_ICONS = ['cart','utensils','coffee','car','fuel','bus','home','bulb','droplet','phone','wifi','receipt','pill','heart','dumbbell','scissors','ticket','film','gamepad','plane','sun','bag','shirt','gift','book','cap','paw','wrench','card','bank','box','tag','cash','wallet','briefcase','trend','coins','plus'];
@@ -1206,8 +1213,21 @@ function evoCard() {
   </div>`;
 }
 
-// Insights: frases curtas geradas com os dados do próprio usuário para o mês escolhido (no máximo 4)
-const INS_N = 4;
+// Insights: frases curtas geradas com os dados do próprio usuário para o mês escolhido.
+// O usuário escolhe quais tipos aparecem (lápis no quadro); a escolha fica em db.settings.ins.
+const INS_TYPES = [
+  ['limits', 'Limites passados ou perto de passar', 'alert', true],
+  ['pace', 'Ritmo dos gastos contra os limites', 'target', true],
+  ['compare', 'Comparação com o mês anterior', 'trend', true],
+  ['change', 'Categoria que mais mudou', 'layers', false],
+  ['left', 'Quanto sobrou do que entrou', 'wallet', false],
+  ['card', 'Limite livre dos cartões', 'card', true],
+  ['biggest', 'Maior gasto do mês', 'receipt', true],
+  ['free', 'Categoria com mais limite disponível', 'coins', true],
+  ['goal', 'Meta com prazo mais perto', 'target', false],
+  ['avg', 'Média de gastos por dia', 'calendar', false],
+];
+const insOn = () => new Set(Array.isArray(db.settings.ins) ? db.settings.ins : INS_TYPES.filter(t => t[3]).map(t => t[0]));
 const pctTxt = x => `${Math.round(Math.abs(x) * 100)}%`;
 // Categorias que passaram do limite no mês (mesma conta dos anéis do Resumo)
 // Perto do limite: a partir de 80% (mesmo critério da cor das barras), sem ter passado
@@ -1231,17 +1251,18 @@ function overLimits(ym) {
 }
 const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
 function insights(ym) {
-  const out = [];
+  const out = [], on = insOn();
   const today = todayStr(), cur = today.slice(0, 7);
   if (ym > cur) return out;
+  const add = (k, o) => { if (on.has(k)) out.push(o); };
   // 0. Limites que já passaram vêm primeiro
   const ov = overLimits(ym);
-  if (ov.length === 1) out.push({ icon: ov[0].c.icon, tone: 'var(--crit)', hl: 'crit', cat: ov[0].c.id, html: `<b>${esc(ov[0].c.name)}</b> passou do limite em <b class="num">${money(ov[0].over)}</b>` });
-  else if (ov.length > 1) out.push({ icon: 'target', tone: 'var(--crit)', hl: 'crit', html: `<b>${ov.length} limites</b> passaram: ${esc(andList(ov.map(o => o.c.name)))}` });
+  if (ov.length === 1) add('limits', { icon: ov[0].c.icon, tone: 'var(--crit)', hl: 'crit', cat: ov[0].c.id, html: `<b>${esc(ov[0].c.name)}</b> passou do limite em <b class="num">${money(ov[0].over)}</b>` });
+  else if (ov.length > 1) add('limits', { icon: 'target', tone: 'var(--crit)', hl: 'crit', html: `<b>${ov.length} limites</b> passaram: ${esc(andList(ov.map(o => o.c.name)))}` });
   // Perto do limite (80% ou mais) vem logo depois
   const nr = nearLimits(ym);
-  if (nr.length === 1) out.push({ icon: nr[0].c.icon, tone: 'var(--c-orange)', hl: 'warn', cat: nr[0].c.id, html: `<b>${esc(nr[0].c.name)}</b> já usou <b>${Math.floor(nr[0].pct * 100)}%</b> do limite` });
-  else if (nr.length > 1) out.push({ icon: 'target', tone: 'var(--c-orange)', hl: 'warn', html: `<b>${nr.length} limites</b> acima de 80%: ${esc(andList(nr.map(o => o.c.name)))}` });
+  if (nr.length === 1) add('limits', { icon: nr[0].c.icon, tone: 'var(--c-orange)', hl: 'warn', cat: nr[0].c.id, html: `<b>${esc(nr[0].c.name)}</b> já usou <b>${Math.floor(nr[0].pct * 100)}%</b> do limite` });
+  else if (nr.length > 1) add('limits', { icon: 'target', tone: 'var(--c-orange)', hl: 'warn', html: `<b>${nr.length} limites</b> acima de 80%: ${esc(andList(nr.map(o => o.c.name)))}` });
   const isCur = ym === cur;
   const [y, m] = ym.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
@@ -1265,19 +1286,19 @@ function insights(ym) {
       .filter(r => r.v > 0 && r.v < r.c.budget * .8 && r.proj > r.c.budget && !ov.some(o => o.c === r.c) && !nr.some(o => o.c === r.c)).sort((a, b) => b.proj / b.c.budget - a.proj / a.c.budget)[0];
     if (risk) {
       const at = Math.min(days, Math.ceil(risk.c.budget / (risk.v / day)));
-      out.push({ icon: risk.c.icon, tone: 'var(--warn)', cat: risk.c.id, html: `No ritmo atual, <b>${esc(risk.c.name)}</b> passa do limite por volta do dia ${at}` });
+      add('pace', { icon: risk.c.icon, tone: 'var(--warn)', cat: risk.c.id, html: `No ritmo atual, <b>${esc(risk.c.name)}</b> passa do limite por volta do dia ${at}` });
     } else if (budg.length) {
       const tot = budg.reduce((a, c) => a + c.budget, 0), used = budg.reduce((a, c) => a + (cm.get(c.id) || 0), 0);
       const proj = used / day * days;
-      if (used > 0 && proj <= tot) out.push({ icon: 'target', tone: 'var(--in)', html: `Gastos no ritmo certo: previsão de <b class="num">${money(proj)}</b> para ${money(tot)} de limite` });
+      if (used > 0 && proj <= tot) add('pace', { icon: 'target', tone: 'var(--in)', html: `Gastos no ritmo certo: previsão de <b class="num">${money(proj)}</b> para ${money(tot)} de limite` });
     }
   }
   // 2. Comparação com o mês anterior
   if (spent > 0 && pSpent > 0) {
     const d = (spent - pSpent) / pSpent;
     if (Math.abs(d) >= .05) {
-      out.push({ icon: 'trend', tone: d > 0 ? 'var(--out)' : 'var(--in)', flip: d < 0, html: `Você gastou <b>${pctTxt(d)} ${d > 0 ? 'a mais' : 'a menos'}</b> ${when}` });
-    } else out.push({ icon: 'trend', tone: 'var(--accent)', html: `Gastos parecidos com ${isCur ? `o mesmo período de ${prevName}` : prevName}` });
+      add('compare', { icon: 'trend', tone: d > 0 ? 'var(--out)' : 'var(--in)', flip: d < 0, html: `Você gastou <b>${pctTxt(d)} ${d > 0 ? 'a mais' : 'a menos'}</b> ${when}` });
+    } else add('compare', { icon: 'trend', tone: 'var(--accent)', html: `Gastos parecidos com ${isCur ? `o mesmo período de ${prevName}` : prevName}` });
   }
   // 3. Categoria que mais cresceu (ou mais caiu) em relação ao mês anterior
   if (pSpent > 0) {
@@ -1287,13 +1308,13 @@ function insights(ym) {
     const r = up || down;
     if (r) {
       const c = catById(r.id) || fallbackCat;
-      out.push({ icon: c.icon, color: c.color, cat: r.id, html: `<b>${esc(c.name)}</b>: <span class="num ${r.d > 0 ? 'out' : 'in'}">${money(Math.abs(r.d))} ${r.d > 0 ? 'a mais' : 'a menos'}</span> ${when}` });
+      add('change', { icon: c.icon, color: c.color, cat: r.id, html: `<b>${esc(c.name)}</b>: <span class="num ${r.d > 0 ? 'out' : 'in'}">${money(Math.abs(r.d))} ${r.d > 0 ? 'a mais' : 'a menos'}</span> ${when}` });
     }
   }
   // 4. Quanto sobrou do que entrou
   if (s.inc > 0 && (s.exp > 0 || !isCur)) {
     const r = s.bal / s.inc;
-    out.push(s.bal >= 0
+    add('left', s.bal >= 0
       ? { icon: 'wallet', tone: 'var(--in)', html: `Sobrou <b>${pctTxt(r)}</b> do que entrou${isCur ? ' até agora' : ''}` }
       : { icon: 'wallet', tone: 'var(--out)', html: `Saiu <b class="num">${money(-s.bal)}</b> a mais do que entrou` });
   }
@@ -1303,20 +1324,37 @@ function insights(ym) {
     if (g) {
       const inMonth = db.txs.reduce((a, t) => a + (t.goalId === g.id && !t.pending && t.date.slice(0, 7) === ym ? (t.type === 'income' ? -t.amount : t.amount) : 0), 0);
       const need = Math.ceil((g.target - goalSaved(g) + inMonth) / goalMonthsLeft(g));
-      out.push(inMonth >= need
+      add('goal', inMonth >= need
         ? { icon: 'target', tone: 'var(--in)', html: `<b>${esc(g.name)}</b>: parte do mês já guardada` }
         : { icon: 'target', tone: 'var(--accent)', html: `<b>${esc(g.name)}</b>: guarde <b class="num">${money(need - inMonth)}</b> este mês para chegar no prazo` });
     }
   }
-  // 6. Média por dia (quando sobra espaço)
-  if (spent > 0 && day >= 3) out.push({ icon: 'calendar', tone: 'var(--accent)', html: `Média de <b class="num">${money(Math.round(spent / day))}</b> de gastos por dia` });
-  return out.slice(0, INS_N);
+  // 6. Limite livre de cada cartão (é o de hoje, então só no mês atual)
+  if (isCur) for (const c of db.cards.filter(c => c.limit > 0)) {
+    const free = c.limit - cardUsed(c);
+    add('card', { icon: 'card', color: c.color, html: free < 0
+      ? `<b>${esc(c.name)}</b>: <span class="num out">${money(-free)} acima do limite</span>`
+      : `<b>${esc(c.name)}</b>: <b class="num">${money(free)}</b> livre de ${money(c.limit)}` });
+  }
+  // 7. Maior gasto do mês (sem Metas)
+  const big = txs.filter(t => t.type === 'expense' && !goalsC(catById(t.categoryId))).sort((a, b) => b.amount - a.amount)[0];
+  if (big) {
+    const c = catById(big.categoryId) || fallbackCat, bd = +big.date.slice(8);
+    add('biggest', { icon: c.icon, color: c.color, cat: big.categoryId, html: `Maior gasto: <b class="num">${money(big.amount)}</b> em ${esc(big.note || c.name)}, dia ${bd}` });
+  }
+  // 8. Categoria com mais limite disponível
+  const fullCm = expenseByCat(ym);
+  const fr = db.cats.filter(c => c.type === 'expense' && c.budget > 0 && !goalsC(c)).map(c => ({ c, left: c.budget - (fullCm.get(c.id) || 0) })).filter(r => r.left > 0).sort((a, b) => b.left - a.left)[0];
+  if (fr) add('free', { icon: fr.c.icon, color: fr.c.color, cat: fr.c.id, html: `<b>${esc(fr.c.name)}</b> tem <b class="num">${money(fr.left)}</b> livres no limite` });
+  // 9. Média por dia
+  if (spent > 0 && day >= 3) add('avg', { icon: 'calendar', tone: 'var(--accent)', html: `Média de <b class="num">${money(Math.round(spent / day))}</b> de gastos por dia` });
+  return out;
 }
 function insightsCard() {
   const list = insights(ui.month);
-  if (!list.length) return '';
   return `<div class="card" id="insCard">
-    <h2>Insights</h2>
+    <div class="card-h"><h2>Insights</h2><button class="add-ico" id="insEdit" aria-label="Escolher insights">${svgIcon('pencil')}</button></div>
+    ${list.length ? '' : `<p class="small muted" style="margin:0 0 4px">Nada para mostrar neste mês</p>`}
     <div class="ins-list">${list.map(i => {
       const tone = i.color ? colorVar(i.color) : i.tone;
       const tag = i.cat ? `button data-cat="${esc(i.cat)}"` : 'div';
@@ -1337,7 +1375,7 @@ const VIEWS = {
     const inc = [...incMap.entries()].map(([id, v]) => ({ cat: catById(id) || fallbackCat, id, v })).sort((a, b) => b.v - a.v);
     const incTot = inc.reduce((a, r) => a + r.v, 0);
     const pend = db.txs.filter(t => t.pending).sort((a, b) => a.date.localeCompare(b.date));
-    const lim = limitLevel(ui.month), insAlert = lim.lvl ? esc(lim.label) : '';
+    const lim = insOn().has('limits') ? limitLevel(ui.month) : { lvl: '' }, insAlert = lim.lvl ? esc(lim.label) : '';
     const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `<div class="cols"><div class="col">
       <div class="card">
@@ -1688,6 +1726,8 @@ const BIND = {
       Object.assign(ui, { tab: 'lista', fCat: b.dataset.icat, fType: 'income', fPeriod: 'month', q: '' });
       render(); toTop();
     });
+    const ie = $('#insEdit', el);
+    if (ie) ie.onclick = openInsSheet;
     const gi = $('#goIns', el);
     if (gi) gi.onclick = () => {
       const c = $('#insCard', el); if (!c) return;
@@ -2399,6 +2439,29 @@ function openCatToggleSheet(startType) {
       });
       for (const k in db.settings.lastCat) { const c = catById(db.settings.lastCat[k]); if (!c || c.off) delete db.settings.lastCat[k]; }
       save(); close(); render(); toast('Categorias salvas');
+    };
+  });
+}
+
+// Escolher quais insights aparecem no Resumo
+function openInsSheet() {
+  const sel = insOn();
+  openSheet(`
+    ${sheetHead('Insights')}
+    <div class="ins-pick" id="iList"></div>
+    <button class="btn primary block save-btn" id="iSave">Salvar</button>
+  `, (sheet, close) => {
+    const paint = () => {
+      $('#iList', sheet).innerHTML = INS_TYPES.map(([k, name, icon]) => `<button class="row ins-opt ${sel.has(k) ? 'on' : ''}" data-k="${k}" role="checkbox" aria-checked="${sel.has(k)}">
+        <span class="ico" style="background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--accent)">${svgIcon(icon)}</span>
+        <span class="mid">${name}</span><span class="ck">${svgIcon('check')}</span></button>`).join('');
+      $$('#iList [data-k]', sheet).forEach(b => b.onclick = () => { const k = b.dataset.k; if (sel.has(k)) sel.delete(k); else sel.add(k); paint(); });
+    };
+    paint();
+    $('#iSave', sheet).onclick = () => {
+      if (!sel.size) { toast('Escolha ao menos um insight'); return; }
+      db.settings.ins = INS_TYPES.map(t => t[0]).filter(k => sel.has(k));
+      save(); close(); render(); toast('Insights salvos');
     };
   });
 }
