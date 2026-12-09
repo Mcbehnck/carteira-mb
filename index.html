@@ -24,6 +24,7 @@
       var d = JSON.parse(localStorage.getItem('fin:data') || '{}');
       var t = d.settings && d.settings.theme;
       if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      if (d.settings && d.settings.lang === 'en') document.documentElement.lang = 'en';
     } catch (e) {}
   })();
 </script>
@@ -643,15 +644,15 @@
 
 <nav class="tabs" id="tabs">
   <div class="brand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg>Carteira</div>
-  <button data-tab="resumo" aria-label="Resumo">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl">Resumo</span></button>
-  <button data-tab="lista" aria-label="Lançamentos">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="tl">Lançamentos</span></button>
-  <button class="add" id="addBtn" aria-label="Novo lançamento"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="tl">Novo lançamento</span></button>
-  <button data-tab="orcamento" aria-label="Orçamento">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg><span class="tl">Orçamento</span></button>
-  <button data-tab="ajustes" aria-label="Ajustes">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tl">Ajustes</span></button>
+  <button data-tab="resumo" aria-label="Resumo" data-i18n-aria="Resumo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl" data-i18n="Resumo">Resumo</span></button>
+  <button data-tab="lista" aria-label="Lançamentos" data-i18n-aria="Lançamentos">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="tl" data-i18n="Lançamentos">Lançamentos</span></button>
+  <button class="add" id="addBtn" aria-label="Novo lançamento" data-i18n-aria="Novo lançamento"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="tl" data-i18n="Novo lançamento">Novo lançamento</span></button>
+  <button data-tab="orcamento" aria-label="Orçamento" data-i18n-aria="Orçamento">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg><span class="tl" data-i18n="Orçamento">Orçamento</span></button>
+  <button data-tab="ajustes" aria-label="Ajustes" data-i18n-aria="Ajustes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tl" data-i18n="Ajustes">Ajustes</span></button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -772,18 +773,23 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+let brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+let compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 const money = cents => brl.format((cents || 0) / 100);
 const pad = n => String(n).padStart(2, '0');
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const MONTHS_SHORT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const WEEKDAYS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const MONTHS_PT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MONTHS_SHORT_PT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const WEEKDAYS_PT = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_SHORT_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WEEKDAYS_EN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let MONTHS = MONTHS_PT, MONTHS_SHORT = MONTHS_SHORT_PT, WEEKDAYS = WEEKDAYS_PT;
 function monthLabel(ym, short) {
   const [y, m] = ym.split('-').map(Number);
   const cur = new Date().getFullYear();
   if (short) return y !== cur ? MONTHS_SHORT[m - 1] + ' ' + y : MONTHS[m - 1];
-  return MONTHS[m - 1] + ' de ' + y;
+  return T('{m} de {y}', { m: MONTHS[m - 1], y });
 }
 function shiftMonth(ym, delta) {
   let [y, m] = ym.split('-').map(Number);
@@ -796,22 +802,477 @@ function dayLabel(ds) {
   const t = todayStr();
   const yest = new Date(); yest.setDate(yest.getDate() - 1);
   const ys = `${yest.getFullYear()}-${pad(yest.getMonth() + 1)}-${pad(yest.getDate())}`;
-  if (ds === t) return 'Hoje';
-  if (ds === ys) return 'Ontem';
-  return `${cap(WEEKDAYS[dt.getDay()])}, ${d} de ${MONTHS[m - 1]}` + (y !== new Date().getFullYear() ? ' de ' + y : '');
+  if (ds === t) return T('Hoje');
+  if (ds === ys) return T('Ontem');
+  return `${cap(WEEKDAYS[dt.getDay()])}, ${dayMonth(d, m)}` + (y !== new Date().getFullYear() ? T(' de {y}', { y }) : '');
 }
-// "1.234,56" / "12,5" / "12.50" -> centavos
+// "1.234,56" / "12,5" / "12.50" -> centavos (em inglês: "1,234.56")
 function parseAmount(str) {
   let s = String(str || '').trim().replace(/[^\d.,]/g, '');
   if (!s) return 0;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  if (LANG === 'en') s = s.replace(/,/g, '');
+  else if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   else if ((s.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(s)) s = s.replace(/\./g, ''); // "1.800" = mil e oitocentos
   const v = Math.round(parseFloat(s) * 100);
   return isFinite(v) && v > 0 ? v : 0;
 }
-// Centavos -> "1.234,56" (como aparece no campo de valor)
-const centsToInput = c => { const s = String(Math.max(0, Math.round(c || 0))).padStart(3, '0'); return s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s.slice(-2); };
+// Centavos -> "1.234,56" (como aparece no campo de valor; em inglês "1,234.56")
+const centsToInput = c => { const s = String(Math.max(0, Math.round(c || 0))).padStart(3, '0'), en = LANG === 'en'; return s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : '.') + (en ? '.' : ',') + s.slice(-2); };
+const zero = () => LANG === 'en' ? '0.00' : '0,00';
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/* ---------- Idioma ---------- */
+// O texto em português fica no próprio código. Em inglês, T() troca pela tradução de EN (chave = a frase em português).
+// {x} na frase é trocado pelo valor passado. A escolha fica em db.settings.lang ('pt' ou 'en').
+let LANG = 'pt';
+function T(s, v) {
+  let r = LANG === 'en' && EN[s] != null ? EN[s] : s;
+  if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+  return r;
+}
+const Tn = (n, one, many, v) => T(n === 1 ? one : many, Object.assign({ n }, v));
+const LOC = () => LANG === 'en' ? 'en-US' : 'pt-BR';
+const dayMonth = (d, m) => T('{d} de {m}', { d, m: MONTHS[m - 1] });
+// Nome da categoria na tela: as que vêm com o app (e as prontas) aparecem traduzidas; as criadas pelo usuário ficam como estão
+const cn = c => c ? (LANG === 'en' && CAT_EN[c.name] || c.name) : '';
+function applyLang() {
+  LANG = db.settings.lang === 'en' ? 'en' : 'pt';
+  const en = LANG === 'en';
+  MONTHS = en ? MONTHS_EN : MONTHS_PT; MONTHS_SHORT = en ? MONTHS_SHORT_EN : MONTHS_SHORT_PT; WEEKDAYS = en ? WEEKDAYS_EN : WEEKDAYS_PT;
+  brl = new Intl.NumberFormat(LOC(), { style: 'currency', currency: 'BRL' });
+  compact = new Intl.NumberFormat(LOC(), { notation: 'compact', maximumFractionDigits: 1 });
+  document.documentElement.lang = en ? 'en' : 'pt-BR';
+  $$('[data-i18n]').forEach(e => { e.textContent = T(e.dataset.i18n); });
+  $$('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', T(e.dataset.i18nAria)));
+}
+
+// Traduções para inglês (chave = frase em português, como está no código)
+const EN = {
+  "{m} de {y}": "{m} {y}",
+  "Hoje": "Today",
+  "Ontem": "Yesterday",
+  " de {y}": ", {y}",
+  "{d} de {m}": "{m} {d}",
+  "Login do Google ainda não configurado": "Google sign-in is not set up yet",
+  "Sem internet": "No internet",
+  "Dados atualizados do Drive": "Data updated from Drive",
+  "Dados do Drive carregados": "Drive data loaded",
+  "Qual versão usar?": "Which version to keep?",
+  "Drive: {n} lançamento(s), de {d}": "Drive: {n} transaction(s), from {d}",
+  "Este aparelho: {n} lançamento(s)": "This device: {n} transaction(s)",
+  "Usar a do Drive": "Use the Drive version",
+  "Manter a deste aparelho": "Keep this device’s version",
+  "Conta Google": "Google account",
+  "Não foi possível entrar": "Could not sign in",
+  "Conectado ao Google": "Connected to Google",
+  "Sair da conta?": "Sign out?",
+  "Os dados continuam no aparelho e no Drive.": "Your data stays on this device and on Drive.",
+  "Sair": "Sign out",
+  "Conta desconectada": "Account disconnected",
+  "Salvando no Drive…": "Saving to Drive…",
+  "Login expirou": "Sign-in expired",
+  "Sem internet · salva quando voltar": "No internet · will save when back online",
+  "Erro ao salvar no Drive": "Could not save to Drive",
+  "Alterações a salvar": "Changes to save",
+  "Conectado": "Connected",
+  "Salvo no Drive {t}": "Saved to Drive {t}",
+  "agora": "just now",
+  "há {n} min": "{n} min ago",
+  "há {n} h": "{n} h ago",
+  "Não foi possível salvar no aparelho": "Could not save on this device",
+  "Todo {w}": "Every {w}",
+  "Toda {w}": "Every {w}",
+  "Todo ano em {d}": "Every year on {d}",
+  "Todo dia {d}": "Every month on day {d}",
+  "1 recorrente para confirmar": "1 recurring to confirm",
+  "{n} recorrentes para confirmar": "{n} recurring to confirm",
+  "Mês anterior": "Previous month",
+  "Escolher mês": "Choose month",
+  "Próximo mês": "Next month",
+  "{p}% dos gastos": "{p}% of spending",
+  "{p}% do limite": "{p}% of the limit",
+  "sem limite": "no limit",
+  "Entrou": "In",
+  "Saiu": "Out",
+  "Saldo": "Balance",
+  "Evolução": "Trend",
+  "entrou {a}, saiu {b}, saldo {c}": "in {a}, out {b}, balance {c}",
+  "{c} passou do limite": "{c} is over the limit",
+  "{n} limites passaram": "{n} limits exceeded",
+  "{c} chegou a {p}% do limite": "{c} reached {p}% of the limit",
+  "{n} limites acima de 80%": "{n} limits above 80%",
+  " e ": " and ",
+  "<b>{c}</b> passou do limite em <b class=\"num\">{v}</b>": "<b>{c}</b> is <b class=\"num\">{v}</b> over the limit",
+  "<b>{n} limites</b> passaram: {l}": "<b>{n} limits</b> exceeded: {l}",
+  "<b>{c}</b> já usou <b>{p}%</b> do limite": "<b>{c}</b> has used <b>{p}%</b> of the limit",
+  "<b>{n} limites</b> acima de 80%: {l}": "<b>{n} limits</b> above 80%: {l}",
+  "que até o dia {d} de {m}": "than by {m} {d}",
+  "que em {m}": "than in {m}",
+  "No ritmo atual, <b>{c}</b> passa do limite por volta do dia {d}": "At this pace, <b>{c}</b> goes over the limit around day {d}",
+  "Gastos no ritmo certo: previsão de <b class=\"num\">{a}</b> para {b} de limite": "Spending on track: <b class=\"num\">{a}</b> projected for a {b} limit",
+  "Você gastou <b>{p} a mais</b> {w}": "You spent <b>{p} more</b> {w}",
+  "Você gastou <b>{p} a menos</b> {w}": "You spent <b>{p} less</b> {w}",
+  "Gastos parecidos com o mesmo período de {m}": "Spending similar to the same period of {m}",
+  "Gastos parecidos com {m}": "Spending similar to {m}",
+  "{v} a mais": "{v} more",
+  "{v} a menos": "{v} less",
+  "Sobrou <b>{p}</b> do que entrou até agora": "<b>{p}</b> of income left so far",
+  "Sobrou <b>{p}</b> do que entrou": "<b>{p}</b> of income left",
+  "Saiu <b class=\"num\">{v}</b> a mais do que entrou": "Spent <b class=\"num\">{v}</b> more than came in",
+  "<b>{g}</b>: parte do mês já guardada": "<b>{g}</b>: this month’s share already saved",
+  "<b>{g}</b>: guarde <b class=\"num\">{v}</b> este mês para chegar no prazo": "<b>{g}</b>: save <b class=\"num\">{v}</b> this month to stay on schedule",
+  "{v} acima do limite": "{v} over the limit",
+  "<b class=\"num\">{v}</b> livre de {l}": "<b class=\"num\">{v}</b> available of {l}",
+  "Maior gasto: <b class=\"num\">{v}</b> em {n}, dia {d}": "Biggest expense: <b class=\"num\">{v}</b> on {n}, day {d}",
+  "<b>{c}</b> tem <b class=\"num\">{v}</b> livres no limite": "<b>{c}</b> has <b class=\"num\">{v}</b> left in its limit",
+  "Média de <b class=\"num\">{v}</b> de gastos por dia": "Average of <b class=\"num\">{v}</b> spent per day",
+  "Insights": "Insights",
+  "Escolher insights": "Choose insights",
+  "Nada para mostrar neste mês": "Nothing to show this month",
+  "Saldo do mês": "Month balance",
+  "ver insights": "see insights",
+  "1 previsto para confirmar": "1 scheduled to confirm",
+  "{n} previstos para confirmar": "{n} scheduled to confirm",
+  "Ver": "View",
+  "Login do Google expirou": "Google sign-in expired",
+  "Entrar": "Sign in",
+  "Último backup há mais de 30 dias": "Last backup over 30 days ago",
+  "Fazer agora": "Back up now",
+  "Gastos por categoria": "Spending by category",
+  "Receitas por categoria": "Income by category",
+  "{p}% das receitas": "{p}% of income",
+  "Buscar": "Search",
+  "Buscar nota, categoria ou valor": "Search note, category or amount",
+  "Filtros": "Filters",
+  "Limpar filtros": "Clear filters",
+  "Limites": "Limits",
+  "de {v}": "of {v}",
+  "Cartões": "Cards",
+  "Novo cartão": "New card",
+  "Nenhum cartão ainda": "No cards yet",
+  "Sem limite": "No limit",
+  "{v} neste mês": "{v} this month",
+  "Definir": "Set",
+  "Metas": "Goals",
+  "Nova meta": "New goal",
+  "Nenhuma meta ainda": "No goals yet",
+  "Nova": "New",
+  "Conta": "Account",
+  "Entrar de novo": "Sign in again",
+  "Entrar com Google": "Sign in with Google",
+  "Recorrentes": "Recurring",
+  "Excluir": "Delete",
+  "Nenhum recorrente ainda": "No recurring items yet",
+  "Categorias": "Categories",
+  "Ativar e desativar": "Turn on and off",
+  "Aparência": "Appearance",
+  "Idioma": "Language",
+  "Planilha": "Spreadsheet",
+  "Exportar CSV": "Export CSV",
+  "Backup": "Backup",
+  "Exportar": "Export",
+  "Importar": "Import",
+  "Último backup {t}": "Last backup {t}",
+  "Nenhum backup feito ainda": "No backup yet",
+  "Ver tutorial": "View tutorial",
+  "Apagar todos os dados": "Erase all data",
+  "Carteira · versão 1": "Carteira · version 1",
+  "hoje": "today",
+  "ontem": "yesterday",
+  "há {n} dias": "{n} days ago",
+  "Pausado": "Paused",
+  "Nada encontrado com esses filtros.": "Nothing found with these filters.",
+  "Nenhum lançamento ainda.<br>Toque em <b>+</b> para começar.": "No transactions yet.<br>Tap <b>+</b> to start.",
+  "Pulado": "Skipped",
+  "Lançamento excluído": "Transaction deleted",
+  "Desfazer": "Undo",
+  "Compra excluída ({n} parcelas)": "Purchase deleted ({n} installments)",
+  "Recorrente excluído": "Recurring deleted",
+  "Confirmado": "Confirmed",
+  "{c}: {p}% do limite": "{c}: {p}% of the limit",
+  " antecipada": " paid early",
+  " de {d}": " from {d}",
+  "Recorrente": "Recurring",
+  "Previsto": "Scheduled",
+  "Confirmar": "Confirm",
+  "{a} de {b}": "{a} of {b}",
+  "Apagar todos os dados?": "Erase all data?",
+  "Tudo será apagado do aparelho e do Drive.": "Everything will be erased from this device and from Drive.",
+  "Tudo será apagado do aparelho.": "Everything will be erased from this device.",
+  "Apagar tudo": "Erase everything",
+  "Dados apagados": "Data erased",
+  "Gasto": "Expense",
+  "Receita": "Income",
+  "Crie uma categoria em Ajustes.": "Create a category in Settings.",
+  "Fechar": "Close",
+  "Gastos": "Expenses",
+  "Receitas": "Income",
+  "Todo o período": "All time",
+  "{a} a {b}": "{a} to {b}",
+  "Tipo": "Type",
+  "Categoria": "Category",
+  "Todas": "All",
+  "Período": "Period",
+  "De": "From",
+  "Até": "To",
+  "Pronto": "Done",
+  "Filtros limpos": "Filters cleared",
+  "Ano anterior": "Previous year",
+  "Próximo ano": "Next year",
+  "Mês atual": "Current month",
+  "Cancelar": "Cancel",
+  "Limpar": "Clear",
+  "Valor": "Amount",
+  "Outra data": "Other date",
+  "Escolher data": "Choose date",
+  "Nota (opcional)": "Note (optional)",
+  "Cartão": "Card",
+  "Nenhum": "None",
+  "Parcelas": "Installments",
+  "Menos parcelas": "Fewer installments",
+  "Mais parcelas": "More installments",
+  "Parcela {i} de {n}": "Installment {i} of {n}",
+  "1 futura": "1 upcoming",
+  "{n} futuras": "{n} upcoming",
+  " · pausado": " · paused",
+  "Gerenciar": "Manage",
+  "Repetir": "Repeat",
+  "Salvar": "Save",
+  "Antecipar a parcela futura": "Pay the upcoming installment early",
+  "Antecipar {n} parcelas futuras": "Pay {n} upcoming installments early",
+  "Pular este": "Skip this one",
+  "Excluir compra": "Delete purchase",
+  "Editar compra": "Edit purchase",
+  "Editar gasto": "Edit expense",
+  "Editar receita": "Edit income",
+  "Novo gasto": "New expense",
+  "Nova receita": "New income",
+  "À vista": "Single payment",
+  "{n}x de {v}": "{n}x {v}",
+  "Não": "No",
+  "Digite um valor": "Enter an amount",
+  "Escolha uma categoria": "Choose a category",
+  "Compra em {n}x no {c}": "{n} installments on {c}",
+  "Recorrente criado · {n} para confirmar": "Recurring created · {n} to confirm",
+  "Recorrente criado": "Recurring created",
+  "Lançamento atualizado": "Transaction updated",
+  "Gasto salvo": "Expense saved",
+  "Receita salva": "Income saved",
+  "Campos limpos": "Fields cleared",
+  "Retomar em": "Resume on",
+  "Próximo": "Next",
+  "Data do próximo": "Next date",
+  "Nota (ex.: Netflix)": "Note (e.g. Netflix)",
+  "Retomar": "Resume",
+  "Pausar": "Pause",
+  "Editar gasto fixo": "Edit fixed expense",
+  "Editar receita fixa": "Edit fixed income",
+  "Novo gasto fixo": "New fixed expense",
+  "Nova receita fixa": "New fixed income",
+  "Recorrente pausado": "Recurring paused",
+  "Recorrente salvo · {n} para confirmar": "Recurring saved · {n} to confirm",
+  "Recorrente salvo": "Recurring saved",
+  "Limite mensal": "Monthly limit",
+  "Limite por mês · gasto em {m}:": "Monthly limit · spent in {m}:",
+  "Remover limite": "Remove limit",
+  "Limite salvo": "Limit saved",
+  "Limite removido": "Limit removed",
+  "Editar categoria": "Edit category",
+  "Nova categoria": "New category",
+  "Nome da categoria": "Category name",
+  "Categoria em uso: não dá para trocar o tipo": "Category in use: its type can’t change",
+  "Dê um nome à categoria": "Give the category a name",
+  "Categoria salva": "Category saved",
+  "Crie outra categoria antes de excluir esta": "Create another category before deleting this one",
+  "{n} lançamento(s) vão para \"{c}\".": "{n} transaction(s) will move to \"{c}\".",
+  "Excluir \"{c}\"?": "Delete \"{c}\"?",
+  "Categoria excluída": "Category deleted",
+  "Desativar todas": "Turn all off",
+  "Ativar todas": "Turn all on",
+  "Deixe ao menos uma categoria de gasto ativa": "Keep at least one expense category on",
+  "Deixe ao menos uma categoria de receita ativa": "Keep at least one income category on",
+  "Categorias salvas": "Categories saved",
+  "Escolha ao menos um insight": "Choose at least one insight",
+  "Insights salvos": "Insights saved",
+  "Concluída": "Completed",
+  "até {m}/{y}": "by {m}/{y}",
+  "Faltam {v}": "{v} to go",
+  "Editar meta": "Edit goal",
+  "/mês": "/month",
+  " · prazo passou": " · deadline passed",
+  "Meta concluída": "Goal reached",
+  "Valor a guardar": "Amount to save",
+  "Guardar": "Save",
+  "Guardado": "Saved",
+  "e mais {n} em Lançamentos": "and {n} more in Transactions",
+  "Digite o valor": "Enter the amount",
+  "{v} guardado": "{v} saved",
+  "Meta excluída": "Goal deleted",
+  "Valor da meta": "Goal amount",
+  "Nome da meta (ex.: Viagem)": "Goal name (e.g. Trip)",
+  "Prazo": "Deadline",
+  "Sem prazo": "No deadline",
+  "Dê um nome à meta": "Give the goal a name",
+  "Digite o valor da meta": "Enter the goal amount",
+  "Meta salva": "Goal saved",
+  "Antecipar a parcela?": "Pay the installment early?",
+  "Antecipar {n} parcelas?": "Pay {n} installments early?",
+  "{v} entram neste mês e na fatura de {m}.": "{v} will count this month and on the {m} bill.",
+  "Antecipar": "Pay early",
+  "Parcela antecipada": "Installment paid early",
+  "{n} parcelas antecipadas": "{n} installments paid early",
+  "Excluir compra?": "Delete purchase?",
+  "1 parcela já passou": "1 installment has passed",
+  "{n} parcelas já passaram": "{n} installments have passed",
+  "1 é futura": "1 is upcoming",
+  "{n} são futuras": "{n} are upcoming",
+  "Só a futura": "Only the upcoming one",
+  "Só as {n} futuras": "Only the {n} upcoming",
+  "Compra inteira": "Whole purchase",
+  "Parcela futura excluída": "Upcoming installment deleted",
+  "{n} parcelas futuras excluídas": "{n} upcoming installments deleted",
+  "Fatura {v}": "Bill {v}",
+  "paga": "paid",
+  "aberta": "open",
+  "vence {d}": "due {d}",
+  "vencida": "overdue",
+  "Sem fatura neste mês": "No bill this month",
+  "gasto em {m}": "spent in {m}",
+  "{v} livre": "{v} available",
+  "Fatura anterior": "Previous bill",
+  "Fatura de {m}": "{m} bill",
+  "Próxima fatura": "Next bill",
+  "fecha {a} · vence {b}": "closes {a} · due {b}",
+  "{v} livre de {l}": "{v} available of {l}",
+  "Compras": "Purchases",
+  "Nenhuma compra nesta fatura": "No purchases on this bill",
+  "Desmarcar paga": "Mark as unpaid",
+  "Marcar como paga": "Mark as paid",
+  "Editar cartão": "Edit card",
+  "Fatura em aberto": "Bill unpaid",
+  "Fatura paga": "Bill paid",
+  "Dia": "Day",
+  "Nome (ex.: Nubank)": "Name (e.g. Nubank)",
+  "Limite": "Limit",
+  "Fecha dia": "Closes on",
+  "Vence dia": "Due on",
+  "Dê um nome ao cartão": "Give the card a name",
+  "Fechamento e vencimento no mesmo dia": "Closing and due date on the same day",
+  "Cartão salvo": "Card saved",
+  "As compras continuam nos lançamentos.": "Purchases stay in your transactions.",
+  "Cartão excluído": "Card deleted",
+  "Início": "Start",
+  "1 lançamento": "1 transaction",
+  "{n} lançamentos": "{n} transactions",
+  "Nenhum lançamento neste período": "No transactions in this period",
+  "Planilha exportada": "Spreadsheet exported",
+  "Backup salvo": "Backup saved",
+  "Arquivo inválido": "Invalid file",
+  "Este arquivo não é um backup do app": "This file is not an app backup",
+  "Restaurar backup?": "Restore backup?",
+  "Backup{w} com {n} lançamento(s). Substitui os dados atuais.": "Backup{w} with {n} transaction(s). Replaces the current data.",
+  "Restaurar": "Restore",
+  "Backup restaurado": "Backup restored",
+  "Tutorial": "Tutorial",
+  "Pular": "Skip",
+  "{i} de {n}": "{i} of {n}",
+  "Concluir": "Finish",
+  "Começar": "Start",
+  "Resumo": "Summary",
+  "Lançamentos": "Transactions",
+  "Orçamento": "Budget",
+  "Ajustes": "Settings",
+  "Novo lançamento": "New transaction",
+  "Limites passados ou perto de passar": "Limits exceeded or close to it",
+  "Ritmo dos gastos contra os limites": "Spending pace against limits",
+  "Comparação com o mês anterior": "Comparison with last month",
+  "Categoria que mais mudou": "Category that changed most",
+  "Quanto sobrou do que entrou": "How much of income is left",
+  "Limite livre dos cartões": "Available card limit",
+  "Maior gasto do mês": "Biggest expense of the month",
+  "Categoria com mais limite disponível": "Category with most limit left",
+  "Meta com prazo mais perto": "Goal with the nearest deadline",
+  "Média de gastos por dia": "Average spending per day",
+  "Bem-vindo": "Welcome",
+  "Um tour rápido pelo app. Leva menos de um minuto.": "A quick tour of the app. It takes less than a minute.",
+  "Lançar": "Add",
+  "Clique em Novo lançamento (ou aperte N) para lançar um gasto ou receita. Esc fecha o painel; o rascunho fica guardado.": "Click New transaction (or press N) to add an expense or income. Esc closes the panel; your draft is kept.",
+  "Toque no + para lançar um gasto ou receita. Puxe o painel para baixo para fechar; o rascunho fica guardado.": "Tap + to add an expense or income. Pull the panel down to close it; your draft is kept.",
+  "Trocar o mês": "Change the month",
+  "Use as setas (ou ← e → do teclado). Clique no mês para escolher na grade.": "Use the arrows (or ← and → on the keyboard). Click the month to pick from the grid.",
+  "Toque para escolher o mês, ou arraste para os lados.": "Tap to choose the month, or swipe sideways.",
+  "Saldo e gastos do mês. Toque numa categoria para ver os lançamentos; na Evolução, toque num mês.": "Balance and spending for the month. Tap a category to see its transactions; in Trend, tap a month.",
+  "Passe o mouse num lançamento e clique na lixeira para excluir. Dá para desfazer.": "Hover over a transaction and click the trash can to delete it. You can undo.",
+  "Arraste um lançamento para a esquerda e toque na lixeira para excluir. Dá para desfazer.": "Swipe a transaction left and tap the trash can to delete it. You can undo.",
+  "Toque numa categoria para definir um limite. Vale todo mês, com aviso aos 80% e ao passar.": "Tap a category to set a limit. It applies every month, with a warning at 80% and when you go over.",
+  "Cadastre só nome, limite, fechamento e vencimento. A compra conta no mês em que foi feita; parcelas caem nas faturas seguintes.": "Just add name, limit, closing and due day. A purchase counts in the month it was made; installments go to the following bills.",
+  "Cada valor guardado entra como gasto do dia. O app mostra quanto guardar por mês.": "Each amount saved counts as an expense that day. The app shows how much to save per month.",
+  "Seus dados ficam no Google Drive. Trocou de iPhone? É só entrar de novo.": "Your data lives in Google Drive. New iPhone? Just sign in again.",
+  "Salário, aluguel e assinaturas entram sozinhos como previstos. Só contam depois de Confirmar.": "Salary, rent and subscriptions are added automatically as scheduled. They only count after you Confirm.",
+  "Ligue só as categorias que você usa, incluindo as prontas. Desativar esconde a categoria sem apagar lançamentos.": "Turn on only the categories you use, including the ready-made ones. Turning one off hides it without deleting transactions.",
+  "Planilha e backup": "Spreadsheet and backup",
+  "CSV abre no Excel e no Google Sheets. O backup guarda tudo num arquivo.": "CSV opens in Excel and Google Sheets. The backup keeps everything in one file.",
+  "Para ver este tour de novo, toque aqui.": "To see this tour again, tap here.",
+  "Aberta": "Open",
+  "Fechada": "Closed",
+  "Vencida": "Overdue",
+  "Paga": "Paid",
+  "Mensal": "Monthly",
+  "Semanal": "Weekly",
+  "Anual": "Yearly",
+  "Data": "Date",
+  "Descrição": "Description",
+  "Todos": "All",
+  "Mês": "Month",
+  "Tudo": "All",
+  "Datas": "Dates",
+  "Automático": "Automatic",
+  "Claro": "Light",
+  "Escuro": "Dark",
+};
+// Nomes das categorias que vêm com o app e das prontas
+const CAT_EN = {
+  "Mercado": "Groceries",
+  "Alimentação": "Food",
+  "Transporte": "Transport",
+  "Moradia": "Housing",
+  "Contas": "Bills",
+  "Saúde": "Health",
+  "Lazer": "Leisure",
+  "Compras": "Shopping",
+  "Educação": "Education",
+  "Outros": "Other",
+  "Salário": "Salary",
+  "Freela": "Freelance",
+  "Outras receitas": "Other income",
+  "Café": "Coffee",
+  "Combustível": "Fuel",
+  "Ônibus": "Bus",
+  "Luz": "Electricity",
+  "Água": "Water",
+  "Internet": "Internet",
+  "Celular": "Phone",
+  "Farmácia": "Pharmacy",
+  "Academia": "Gym",
+  "Beleza": "Beauty",
+  "Assinaturas": "Subscriptions",
+  "Jogos": "Games",
+  "Viagem": "Travel",
+  "Roupas": "Clothes",
+  "Presentes": "Gifts",
+  "Cursos": "Courses",
+  "Pets": "Pets",
+  "Manutenção": "Maintenance",
+  "Cartão": "Card",
+  "Impostos": "Taxes",
+  "Investimentos": "Investments",
+  "Rendimentos": "Returns",
+  "Vendas": "Sales",
+  "Aluguel": "Rent",
+  "Reembolso": "Refund",
+  "Metas": "Goals",
+  "Sem categoria": "No category",
+};
 
 /* ---------- Google Drive ---------- */
 // Login pelo navegador (OAuth com redirecionamento) e um arquivo na pasta oculta do app no Drive (drive.appdata).
@@ -830,8 +1291,8 @@ const gTokenOk = () => !!gs.token && gs.exp > Date.now() + 60e3;
 const hasData = d => d.txs.length > 0 || d.recs.length > 0 || (d.cards || []).length > 0;
 
 function gAuth(silent) {
-  if (!GOOGLE_CLIENT_ID) { toast('Login do Google ainda não configurado'); return; }
-  if (!navigator.onLine) { toast('Sem internet'); return; }
+  if (!GOOGLE_CLIENT_ID) { toast(T('Login do Google ainda não configurado')); return; }
+  if (!navigator.onLine) { toast(T('Sem internet')); return; }
   gs.oauthState = uid();
   if (silent) gs.lastSilent = Date.now();
   gsSave();
@@ -895,7 +1356,7 @@ function gApply(d, meta) {
   db = migrateIcons(d);
   gs.remoteMod = meta.modifiedTime; gs.fileId = meta.id; gs.dirty = false;
   if (runRecs()) { gs.dirty = true; gAgain = true; }
-  saveLocal(); applyTheme(); render();
+  saveLocal(); applyLang(); applyTheme(); render();
 }
 
 // Junta aparelho e Drive: puxa o que mudou lá, envia o que mudou aqui
@@ -911,10 +1372,10 @@ async function gSync() {
       const file = await gFetch(G_API + '/' + meta.id + '?alt=media');
       const d = file && file.data ? file.data : file;
       if (!validData(d)) throw new Error('arquivo');
-      if (!gs.dirty || !hasData(db)) { gApply(d, meta); toast('Dados atualizados do Drive'); }
+      if (!gs.dirty || !hasData(db)) { gApply(d, meta); toast(T('Dados atualizados do Drive')); }
       else if (!gSkipConflict) {
         const useDrive = await gConflictSheet(d, file.savedAt || meta.modifiedTime);
-        if (useDrive === true) { gApply(d, meta); toast('Dados do Drive carregados'); }
+        if (useDrive === true) { gApply(d, meta); toast(T('Dados do Drive carregados')); }
         else if (useDrive === false) await gUpload(meta.id);
         else gSkipConflict = true;
       }
@@ -932,12 +1393,12 @@ function gConflictSheet(d, when) {
   return new Promise(resolve => {
     let done = false;
     const finish = v => { if (!done) { done = true; resolve(v); } };
-    const dt = new Date(when).toLocaleDateString('pt-BR');
+    const dt = new Date(when).toLocaleDateString(LOC());
     openSheet(`
-      ${sheetHead('Qual versão usar?')}
-      <p class="muted msg">Drive: ${d.txs.length} lançamento(s), de ${dt}<br>Este aparelho: ${db.txs.length} lançamento(s)</p>
-      <button class="btn primary block save-btn" id="gUse">Usar a do Drive</button>
-      <button class="btn block sub-btns" id="gKeep">Manter a deste aparelho</button>`, (sheet, close) => {
+      ${sheetHead(T('Qual versão usar?'))}
+      <p class="muted msg">${T('Drive: {n} lançamento(s), de {d}', { n: d.txs.length, d: dt })}<br>${T('Este aparelho: {n} lançamento(s)', { n: db.txs.length })}</p>
+      <button class="btn primary block save-btn" id="gUse">${T('Usar a do Drive')}</button>
+      <button class="btn block sub-btns" id="gKeep">${T('Manter a deste aparelho')}</button>`, (sheet, close) => {
       $('#gUse', sheet).onclick = () => { finish(true); close(); };
       $('#gKeep', sheet).onclick = () => { finish(false); close(); };
       sheet.parentElement.addEventListener('click', e => { if (e.target === sheet.parentElement) finish(null); });
@@ -949,30 +1410,30 @@ async function gAfterLogin() {
   if (!gs.email) {
     try {
       const u = await gFetch('https://www.googleapis.com/oauth2/v3/userinfo');
-      gs.email = u.email || 'Conta Google';
-    } catch (e) { toast('Não foi possível entrar'); gs = {}; gsSave(); render(); return; }
+      gs.email = u.email || T('Conta Google');
+    } catch (e) { toast(T('Não foi possível entrar')); gs = {}; gsSave(); render(); return; }
     gs.dirty = hasData(db); gs.remoteMod = null; gsSave();
-    toast('Conectado ao Google');
+    toast(T('Conectado ao Google'));
   }
   render();
   gSync();
 }
 
 async function gSignOut() {
-  if (!await confirmSheet('Sair da conta?', 'Os dados continuam no aparelho e no Drive.', 'Sair')) return;
+  if (!await confirmSheet(T('Sair da conta?'), T('Os dados continuam no aparelho e no Drive.'), T('Sair'))) return;
   if (gs.token) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(gs.token), { method: 'POST', mode: 'no-cors' }).catch(() => {});
-  gs = {}; gsSave(); render(); toast('Conta desconectada');
+  gs = {}; gsSave(); render(); toast(T('Conta desconectada'));
 }
 
 function gStatusText() {
-  if (gBusy) return 'Salvando no Drive…';
-  if (gs.needLogin) return 'Login expirou';
-  if (!navigator.onLine) return gs.dirty ? 'Sem internet · salva quando voltar' : 'Sem internet';
-  if (gs.err) return 'Erro ao salvar no Drive';
-  if (gs.dirty) return 'Alterações a salvar';
-  if (!gs.at) return 'Conectado';
+  if (gBusy) return T('Salvando no Drive…');
+  if (gs.needLogin) return T('Login expirou');
+  if (!navigator.onLine) return gs.dirty ? T('Sem internet · salva quando voltar') : T('Sem internet');
+  if (gs.err) return T('Erro ao salvar no Drive');
+  if (gs.dirty) return T('Alterações a salvar');
+  if (!gs.at) return T('Conectado');
   const m = Math.round((Date.now() - gs.at) / 60e3);
-  return 'Salvo no Drive ' + (m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : agoText(gs.at));
+  return T('Salvo no Drive {t}', { t: m < 1 ? T('agora') : m < 60 ? T('há {n} min', { n: m }) : m < 1440 ? T('há {n} h', { n: Math.round(m / 60) }) : agoText(gs.at) });
 }
 function gPaint() {
   const el = document.getElementById('syncStatus');
@@ -1005,9 +1466,10 @@ function load() {
   return freshData();
 }
 let db = load();
+applyLang();
 function saveLocal() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { toast('Não foi possível salvar no aparelho'); }
+  catch (e) { toast(T('Não foi possível salvar no aparelho')); }
 }
 // Grava no aparelho e, com a conta ligada, agenda o envio ao Drive
 function save() {
@@ -1051,9 +1513,9 @@ const recNext = r => recDate(r, r.n);
 const recById = id => db.recs.find(r => r.id === id);
 function recLabel(r) {
   const [y, m, d] = r.start.split('-').map(Number);
-  if (r.freq === 'week') { const w = new Date(y, m - 1, d).getDay(); return (w === 0 || w === 6 ? 'Todo ' : 'Toda ') + WEEKDAYS[w]; }
-  if (r.freq === 'year') return `Todo ano em ${d} de ${MONTHS[m - 1]}`;
-  return `Todo dia ${d}`;
+  if (r.freq === 'week') { const w = new Date(y, m - 1, d).getDay(); return T(w === 0 || w === 6 ? 'Todo {w}' : 'Toda {w}', { w: WEEKDAYS[w] }); }
+  if (r.freq === 'year') return T('Todo ano em {d}', { d: dayMonth(d, m) });
+  return T('Todo dia {d}', { d });
 }
 // Cria como previstos (pending) os lançamentos que já venceram; roda ao abrir e ao voltar para o app.
 // Previsto não conta no saldo nem no orçamento até ser confirmado.
@@ -1078,7 +1540,7 @@ function checkRecs() {
   const made = runRecs();
   if (!made) return;
   save(); render();
-  toast(made === 1 ? '1 recorrente para confirmar' : `${made} recorrentes para confirmar`);
+  toast(Tn(made, '1 recorrente para confirmar', '{n} recorrentes para confirmar'));
 }
 
 /* ---------- Estado da interface ---------- */
@@ -1135,15 +1597,15 @@ function monthDrag(btn) {
 }
 const TITLES = { resumo: 'Resumo', lista: 'Lançamentos', orcamento: 'Orçamento', ajustes: 'Ajustes' };
 function render() {
-  $('#title').textContent = TITLES[ui.tab];
+  $('#title').textContent = T(TITLES[ui.tab]);
   $$('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   const showMonth = ui.tab === 'resumo' || ui.tab === 'orcamento' || (ui.tab === 'lista' && ui.fPeriod === 'month');
   const [cy, cm] = ui.month.split('-').map(Number);
   $('#hright').innerHTML = showMonth ? `
     <div class="months">
-      <button class="mstep" data-step="-1" aria-label="Mês anterior">${svgIcon('left')}</button>
-      <button class="cur" id="mCur" aria-label="Escolher mês"><span class="mtrack">${[-1, 0, 1].map(k => { const [y, m] = shiftMonth(ui.month, k).split('-').map(Number); return `<span>${MONTHS[m - 1]} <span class="y">${y}</span></span>`; }).join('')}</span></button>
-      <button class="mstep" data-step="1" aria-label="Próximo mês">${svgIcon('right')}</button>
+      <button class="mstep" data-step="-1" aria-label="${T('Mês anterior')}">${svgIcon('left')}</button>
+      <button class="cur" id="mCur" aria-label="${T('Escolher mês')}"><span class="mtrack">${[-1, 0, 1].map(k => { const [y, m] = shiftMonth(ui.month, k).split('-').map(Number); return `<span>${MONTHS[m - 1]} <span class="y">${y}</span></span>`; }).join('')}</span></button>
+      <button class="mstep" data-step="1" aria-label="${T('Próximo mês')}">${svgIcon('right')}</button>
     </div>` : '';
   if (showMonth) {
     monthDrag($('#mCur'));
@@ -1166,8 +1628,8 @@ function catBar(r, s, max) {
   const has = r.cat.budget > 0;
   const lp = has ? r.v / r.cat.budget : 0;
   const lc = limColor(r) || 'var(--in)';
-  const name = `<span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(r.cat.name)}</span></span>`;
-  const aria = `${esc(r.cat.name)}: ${money(r.v)}, ${share}% dos gastos, ${has ? `${Math.round(lp * 100)}% do limite` : 'sem limite'}`;
+  const name = `<span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(cn(r.cat))}</span></span>`;
+  const aria = `${esc(cn(r.cat))}: ${money(r.v)}, ${T('{p}% dos gastos', { p: share })}, ${has ? T('{p}% do limite', { p: Math.round(lp * 100) }) : T('sem limite')}`;
   // Anel sempre presente: com limite mostra a % usada; sem limite fica vazio com o símbolo de infinito
   const R = 15, C = 2 * Math.PI * R, f = Math.min(1, lp);
   return `<button class="bar-row ring-row" role="listitem" data-cat="${esc(r.id)}" aria-label="${aria}">
@@ -1184,7 +1646,6 @@ function catBar(r, s, max) {
 
 // Evolução: últimos 6 meses até o mês escolhido, com entradas, saídas e saldo
 const EVO_N = 6;
-const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 const shortMoney = c => { const v = Math.abs(c) / 100; return (c < 0 ? '−' : c > 0 ? '+' : '') + (v >= 1000 ? compact.format(v) : Math.round(v)); };
 function evoData() {
   return Array.from({ length: EVO_N }, (_, i) => { const ym = shiftMonth(ui.month, i - EVO_N + 1); return { ym, ...sums(monthTxs(ym)) }; });
@@ -1192,9 +1653,9 @@ function evoData() {
 function evoDetail(m) {
   const [y, mm] = m.ym.split('-').map(Number);
   return `<div class="evo-dm">${cap(MONTHS[mm - 1])} ${y}</div>
-    <div><span>Entrou</span><b class="num">${money(m.inc)}</b></div>
-    <div><span>Saiu</span><b class="num">${money(m.exp)}</b></div>
-    <div><span>Saldo</span><b class="num ${m.bal < 0 ? 'out' : ''}">${money(m.bal)}</b></div>`;
+    <div><span>${T('Entrou')}</span><b class="num">${money(m.inc)}</b></div>
+    <div><span>${T('Saiu')}</span><b class="num">${money(m.exp)}</b></div>
+    <div><span>${T('Saldo')}</span><b class="num ${m.bal < 0 ? 'out' : ''}">${money(m.bal)}</b></div>`;
 }
 function evoCard() {
   const data = evoData();
@@ -1203,11 +1664,11 @@ function evoCard() {
   const h = v => v ? Math.max(3, v / max * 100).toFixed(1) + '%' : '0';
   const sel = data[data.length - 1];
   return `<div class="card" id="evoCard">
-    <div class="card-h"><h2>Evolução</h2><div class="evo-leg"><span><i style="background:var(--in)"></i>Entrou</span><span><i style="background:var(--out)"></i>Saiu</span></div></div>
+    <div class="card-h"><h2>${T('Evolução')}</h2><div class="evo-leg"><span><i style="background:var(--in)"></i>${T('Entrou')}</span><span><i style="background:var(--out)"></i>${T('Saiu')}</span></div></div>
     <div class="evo-det" id="evoDet">${evoDetail(sel)}</div>
     <div class="evo" role="list">${data.map((m, i) => {
       const [, mm] = m.ym.split('-').map(Number);
-      return `<button class="evo-col ${i === data.length - 1 ? 'on' : ''}" data-evo="${i}" role="listitem" aria-label="${cap(MONTHS[mm - 1])}: entrou ${money(m.inc)}, saiu ${money(m.exp)}, saldo ${money(m.bal)}">
+      return `<button class="evo-col ${i === data.length - 1 ? 'on' : ''}" data-evo="${i}" role="listitem" aria-label="${cap(MONTHS[mm - 1])}: ${T('entrou {a}, saiu {b}, saldo {c}', { a: money(m.inc), b: money(m.exp), c: money(m.bal) })}">
         <span class="evo-bars"><i style="height:${h(m.inc)};background:var(--in)"></i><i style="height:${h(m.exp)};background:var(--out)"></i></span>
         <span class="evo-m">${MONTHS_SHORT[mm - 1]}</span>
         <span class="evo-s num ${m.bal < 0 ? 'out' : ''}">${m.inc || m.exp ? shortMoney(m.bal) : '–'}</span>
@@ -1243,8 +1704,8 @@ function nearLimits(ym) {
 function limitLevel(ym) {
   if (ym > todayStr().slice(0, 7)) return { lvl: '' };
   const ov = overLimits(ym), nr = nearLimits(ym);
-  if (ov.length) return { lvl: 'crit', label: ov.length === 1 ? `${ov[0].c.name} passou do limite` : `${ov.length} limites passaram` };
-  if (nr.length) return { lvl: 'warn', label: nr.length === 1 ? `${nr[0].c.name} chegou a ${Math.floor(nr[0].pct * 100)}% do limite` : `${nr.length} limites acima de 80%` };
+  if (ov.length) return { lvl: 'crit', label: ov.length === 1 ? T('{c} passou do limite', { c: cn(ov[0].c) }) : T('{n} limites passaram', { n: ov.length }) };
+  if (nr.length) return { lvl: 'warn', label: nr.length === 1 ? T('{c} chegou a {p}% do limite', { c: cn(nr[0].c), p: Math.floor(nr[0].pct * 100) }) : T('{n} limites acima de 80%', { n: nr.length }) };
   return { lvl: '' };
 }
 function overLimits(ym) {
@@ -1252,7 +1713,7 @@ function overLimits(ym) {
   return db.cats.filter(c => c.type === 'expense' && c.budget > 0 && c.sys !== 'goals' && (byCat.get(c.id) || 0) > c.budget)
     .map(c => ({ c, over: byCat.get(c.id) - c.budget })).sort((a, b) => b.over - a.over);
 }
-const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + T(' e ') + a[a.length - 1];
 function insights(ym) {
   const out = [], on = insOn();
   const today = todayStr(), cur = today.slice(0, 7);
@@ -1260,12 +1721,12 @@ function insights(ym) {
   const add = (k, o) => { if (on.has(k)) out.push(o); };
   // 0. Limites que já passaram vêm primeiro
   const ov = overLimits(ym);
-  if (ov.length === 1) add('limits', { icon: ov[0].c.icon, tone: 'var(--crit)', hl: 'crit', cat: ov[0].c.id, html: `<b>${esc(ov[0].c.name)}</b> passou do limite em <b class="num">${money(ov[0].over)}</b>` });
-  else if (ov.length > 1) add('limits', { icon: 'target', tone: 'var(--crit)', hl: 'crit', html: `<b>${ov.length} limites</b> passaram: ${esc(andList(ov.map(o => o.c.name)))}` });
+  if (ov.length === 1) add('limits', { icon: ov[0].c.icon, tone: 'var(--crit)', hl: 'crit', cat: ov[0].c.id, html: T('<b>{c}</b> passou do limite em <b class="num">{v}</b>', { c: esc(cn(ov[0].c)), v: money(ov[0].over) }) });
+  else if (ov.length > 1) add('limits', { icon: 'target', tone: 'var(--crit)', hl: 'crit', html: T('<b>{n} limites</b> passaram: {l}', { n: ov.length, l: esc(andList(ov.map(o => cn(o.c)))) }) });
   // Perto do limite (80% ou mais) vem logo depois
   const nr = nearLimits(ym);
-  if (nr.length === 1) add('limits', { icon: nr[0].c.icon, tone: 'var(--c-orange)', hl: 'warn', cat: nr[0].c.id, html: `<b>${esc(nr[0].c.name)}</b> já usou <b>${Math.floor(nr[0].pct * 100)}%</b> do limite` });
-  else if (nr.length > 1) add('limits', { icon: 'target', tone: 'var(--c-orange)', hl: 'warn', html: `<b>${nr.length} limites</b> acima de 80%: ${esc(andList(nr.map(o => o.c.name)))}` });
+  if (nr.length === 1) add('limits', { icon: nr[0].c.icon, tone: 'var(--c-orange)', hl: 'warn', cat: nr[0].c.id, html: T('<b>{c}</b> já usou <b>{p}%</b> do limite', { c: esc(cn(nr[0].c)), p: Math.floor(nr[0].pct * 100) }) });
+  else if (nr.length > 1) add('limits', { icon: 'target', tone: 'var(--c-orange)', hl: 'warn', html: T('<b>{n} limites</b> acima de 80%: {l}', { n: nr.length, l: esc(andList(nr.map(o => cn(o.c)))) }) });
   const isCur = ym === cur;
   const [y, m] = ym.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
@@ -1279,7 +1740,7 @@ function insights(ym) {
   const byCat = list => { const mp = new Map(); for (const t of list) if (t.type === 'expense' && !goalsC(catById(t.categoryId))) mp.set(t.categoryId, (mp.get(t.categoryId) || 0) + t.amount); return mp; };
   const s = sums(txs), p = sums(ptx);
   const cm = byCat(txs), pmap = byCat(ptx);
-  const when = isCur ? `que até o dia ${day} de ${prevName}` : `que em ${prevName}`;
+  const when = isCur ? T('que até o dia {d} de {m}', { d: day, m: prevName }) : T('que em {m}', { m: prevName });
   const spent = [...cm.values()].reduce((a, v) => a + v, 0), pSpent = [...pmap.values()].reduce((a, v) => a + v, 0);
 
   // 1. Ritmo do mês contra os limites (só no mês atual, a partir do 3º dia)
@@ -1289,19 +1750,19 @@ function insights(ym) {
       .filter(r => r.v > 0 && r.v < r.c.budget * .8 && r.proj > r.c.budget && !ov.some(o => o.c === r.c) && !nr.some(o => o.c === r.c)).sort((a, b) => b.proj / b.c.budget - a.proj / a.c.budget)[0];
     if (risk) {
       const at = Math.min(days, Math.ceil(risk.c.budget / (risk.v / day)));
-      add('pace', { icon: risk.c.icon, tone: 'var(--warn)', cat: risk.c.id, html: `No ritmo atual, <b>${esc(risk.c.name)}</b> passa do limite por volta do dia ${at}` });
+      add('pace', { icon: risk.c.icon, tone: 'var(--warn)', cat: risk.c.id, html: T('No ritmo atual, <b>{c}</b> passa do limite por volta do dia {d}', { c: esc(cn(risk.c)), d: at }) });
     } else if (budg.length) {
       const tot = budg.reduce((a, c) => a + c.budget, 0), used = budg.reduce((a, c) => a + (cm.get(c.id) || 0), 0);
       const proj = used / day * days;
-      if (used > 0 && proj <= tot) add('pace', { icon: 'target', tone: 'var(--in)', html: `Gastos no ritmo certo: previsão de <b class="num">${money(proj)}</b> para ${money(tot)} de limite` });
+      if (used > 0 && proj <= tot) add('pace', { icon: 'target', tone: 'var(--in)', html: T('Gastos no ritmo certo: previsão de <b class="num">{a}</b> para {b} de limite', { a: money(proj), b: money(tot) }) });
     }
   }
   // 2. Comparação com o mês anterior
   if (spent > 0 && pSpent > 0) {
     const d = (spent - pSpent) / pSpent;
     if (Math.abs(d) >= .05) {
-      add('compare', { icon: 'trend', tone: d > 0 ? 'var(--out)' : 'var(--in)', flip: d < 0, html: `Você gastou <b>${pctTxt(d)} ${d > 0 ? 'a mais' : 'a menos'}</b> ${when}` });
-    } else add('compare', { icon: 'trend', tone: 'var(--accent)', html: `Gastos parecidos com ${isCur ? `o mesmo período de ${prevName}` : prevName}` });
+      add('compare', { icon: 'trend', tone: d > 0 ? 'var(--out)' : 'var(--in)', flip: d < 0, html: T(d > 0 ? 'Você gastou <b>{p} a mais</b> {w}' : 'Você gastou <b>{p} a menos</b> {w}', { p: pctTxt(d), w: when }) });
+    } else add('compare', { icon: 'trend', tone: 'var(--accent)', html: isCur ? T('Gastos parecidos com o mesmo período de {m}', { m: prevName }) : T('Gastos parecidos com {m}', { m: prevName }) });
   }
   // 3. Categoria que mais cresceu (ou mais caiu) em relação ao mês anterior
   if (pSpent > 0) {
@@ -1311,15 +1772,15 @@ function insights(ym) {
     const r = up || down;
     if (r) {
       const c = catById(r.id) || fallbackCat;
-      add('change', { icon: c.icon, color: c.color, cat: r.id, html: `<b>${esc(c.name)}</b>: <span class="num ${r.d > 0 ? 'out' : 'in'}">${money(Math.abs(r.d))} ${r.d > 0 ? 'a mais' : 'a menos'}</span> ${when}` });
+      add('change', { icon: c.icon, color: c.color, cat: r.id, html: `<b>${esc(cn(c))}</b>: <span class="num ${r.d > 0 ? 'out' : 'in'}">${T(r.d > 0 ? '{v} a mais' : '{v} a menos', { v: money(Math.abs(r.d)) })}</span> ${when}` });
     }
   }
   // 4. Quanto sobrou do que entrou
   if (s.inc > 0 && (s.exp > 0 || !isCur)) {
     const r = s.bal / s.inc;
     add('left', s.bal >= 0
-      ? { icon: 'wallet', tone: 'var(--in)', html: `Sobrou <b>${pctTxt(r)}</b> do que entrou${isCur ? ' até agora' : ''}` }
-      : { icon: 'wallet', tone: 'var(--out)', html: `Saiu <b class="num">${money(-s.bal)}</b> a mais do que entrou` });
+      ? { icon: 'wallet', tone: 'var(--in)', html: T(isCur ? 'Sobrou <b>{p}</b> do que entrou até agora' : 'Sobrou <b>{p}</b> do que entrou', { p: pctTxt(r) }) }
+      : { icon: 'wallet', tone: 'var(--out)', html: T('Saiu <b class="num">{v}</b> a mais do que entrou', { v: money(-s.bal) }) });
   }
   // 5. Meta com prazo mais perto (só no mês atual)
   if (isCur) {
@@ -1328,36 +1789,36 @@ function insights(ym) {
       const inMonth = db.txs.reduce((a, t) => a + (t.goalId === g.id && !t.pending && t.date.slice(0, 7) === ym ? (t.type === 'income' ? -t.amount : t.amount) : 0), 0);
       const need = Math.ceil((g.target - goalSaved(g) + inMonth) / goalMonthsLeft(g));
       add('goal', inMonth >= need
-        ? { icon: 'target', tone: 'var(--in)', html: `<b>${esc(g.name)}</b>: parte do mês já guardada` }
-        : { icon: 'target', tone: 'var(--accent)', html: `<b>${esc(g.name)}</b>: guarde <b class="num">${money(need - inMonth)}</b> este mês para chegar no prazo` });
+        ? { icon: 'target', tone: 'var(--in)', html: T('<b>{g}</b>: parte do mês já guardada', { g: esc(g.name) }) }
+        : { icon: 'target', tone: 'var(--accent)', html: T('<b>{g}</b>: guarde <b class="num">{v}</b> este mês para chegar no prazo', { g: esc(g.name), v: money(need - inMonth) }) });
     }
   }
   // 6. Limite livre de cada cartão (é o de hoje, então só no mês atual)
   if (isCur) for (const c of db.cards.filter(c => c.limit > 0)) {
     const free = c.limit - cardUsed(c);
     add('card', { icon: 'card', color: c.color, html: free < 0
-      ? `<b>${esc(c.name)}</b>: <span class="num out">${money(-free)} acima do limite</span>`
-      : `<b>${esc(c.name)}</b>: <b class="num">${money(free)}</b> livre de ${money(c.limit)}` });
+      ? `<b>${esc(c.name)}</b>: <span class="num out">${T('{v} acima do limite', { v: money(-free) })}</span>`
+      : `<b>${esc(c.name)}</b>: ${T('<b class="num">{v}</b> livre de {l}', { v: money(free), l: money(c.limit) })}` });
   }
   // 7. Maior gasto do mês (sem Metas)
   const big = txs.filter(t => t.type === 'expense' && !goalsC(catById(t.categoryId))).sort((a, b) => b.amount - a.amount)[0];
   if (big) {
     const c = catById(big.categoryId) || fallbackCat, bd = +big.date.slice(8);
-    add('biggest', { icon: c.icon, color: c.color, cat: big.categoryId, html: `Maior gasto: <b class="num">${money(big.amount)}</b> em ${esc(big.note || c.name)}, dia ${bd}` });
+    add('biggest', { icon: c.icon, color: c.color, cat: big.categoryId, html: T('Maior gasto: <b class="num">{v}</b> em {n}, dia {d}', { v: money(big.amount), n: esc(big.note || cn(c)), d: bd }) });
   }
   // 8. Categoria com mais limite disponível
   const fullCm = expenseByCat(ym);
   const fr = db.cats.filter(c => c.type === 'expense' && c.budget > 0 && !goalsC(c)).map(c => ({ c, left: c.budget - (fullCm.get(c.id) || 0) })).filter(r => r.left > 0).sort((a, b) => b.left - a.left)[0];
-  if (fr) add('free', { icon: fr.c.icon, color: fr.c.color, cat: fr.c.id, html: `<b>${esc(fr.c.name)}</b> tem <b class="num">${money(fr.left)}</b> livres no limite` });
+  if (fr) add('free', { icon: fr.c.icon, color: fr.c.color, cat: fr.c.id, html: T('<b>{c}</b> tem <b class="num">{v}</b> livres no limite', { c: esc(cn(fr.c)), v: money(fr.left) }) });
   // 9. Média por dia
-  if (spent > 0 && day >= 3) add('avg', { icon: 'calendar', tone: 'var(--accent)', html: `Média de <b class="num">${money(Math.round(spent / day))}</b> de gastos por dia` });
+  if (spent > 0 && day >= 3) add('avg', { icon: 'calendar', tone: 'var(--accent)', html: T('Média de <b class="num">{v}</b> de gastos por dia', { v: money(Math.round(spent / day)) }) });
   return out;
 }
 function insightsCard() {
   const list = insights(ui.month);
   return `<div class="card" id="insCard">
-    <div class="card-h"><h2>Insights</h2><button class="add-ico" id="insEdit" aria-label="Escolher insights">${svgIcon('pencil')}</button></div>
-    ${list.length ? '' : `<p class="small muted" style="margin:0 0 4px">Nada para mostrar neste mês</p>`}
+    <div class="card-h"><h2>${T('Insights')}</h2><button class="add-ico" id="insEdit" aria-label="${T('Escolher insights')}">${svgIcon('pencil')}</button></div>
+    ${list.length ? '' : `<p class="small muted" style="margin:0 0 4px">${T('Nada para mostrar neste mês')}</p>`}
     <div class="ins-list">${list.map(i => {
       const tone = i.color ? colorVar(i.color) : i.tone;
       const tag = i.cat ? `button data-cat="${esc(i.cat)}"` : 'div';
@@ -1382,28 +1843,28 @@ const VIEWS = {
     const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `<div class="cols"><div class="col">
       <div class="card">
-        <div class="card-h" style="margin-bottom:12px"><h2>Saldo do mês</h2>${insAlert && !DESK.matches ? `<button class="ins-go ${lim.lvl}" id="goIns" aria-label="${insAlert}: ver insights">${svgIcon('alert')}${svgIcon('down')}</button>` : ''}</div>
+        <div class="card-h" style="margin-bottom:12px"><h2>${T('Saldo do mês')}</h2>${insAlert && !DESK.matches ? `<button class="ins-go ${lim.lvl}" id="goIns" aria-label="${insAlert}: ${T('ver insights')}">${svgIcon('alert')}${svgIcon('down')}</button>` : ''}</div>
         <div class="balance num ${s.bal < 0 ? 'out' : ''}">${money(s.bal)}</div>
         <div class="io">
-          <div><div class="lbl"><i style="background:var(--in)"></i>Entrou</div><div class="val num">${money(s.inc)}</div></div>
-          <div><div class="lbl"><i style="background:var(--out)"></i>Saiu</div><div class="val num">${money(s.exp)}</div></div>
+          <div><div class="lbl"><i style="background:var(--in)"></i>${T('Entrou')}</div><div class="val num">${money(s.inc)}</div></div>
+          <div><div class="lbl"><i style="background:var(--out)"></i>${T('Saiu')}</div><div class="val num">${money(s.exp)}</div></div>
         </div>
       </div>
-      ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 previsto para confirmar' : `${pend.length} previstos para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
-      ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">Login do Google expirou<br><button class="act" id="goLogin" style="color:var(--accent-ink)">Entrar</button></div></div>` : ''}
-      ${backupDue ? `<div class="alerts"><div class="alert">Último backup há mais de 30 dias<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
+      ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${Tn(pend.length, '1 previsto para confirmar', '{n} previstos para confirmar')}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">${T('Ver')}</button></div></div>` : ''}
+      ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${T('Login do Google expirou')}<br><button class="act" id="goLogin" style="color:var(--accent-ink)">${T('Entrar')}</button></div></div>` : ''}
+      ${backupDue ? `<div class="alerts"><div class="alert">${T('Último backup há mais de 30 dias')}<br><button class="act" id="goBackup">${T('Fazer agora')}</button></div></div>` : ''}
       ${DESK.matches ? evoCard() + insightsCard() : ''}
       </div><div class="col">
       ${rows.length ? `<div class="card">
-        <h2>Gastos por categoria</h2>
+        <h2>${T('Gastos por categoria')}</h2>
         <div class="bars" role="list">${rows.map(r => `
 ${catBar(r, s, max)}`).join('')}</div>
       </div>` : ''}
       ${inc.length ? `<div class="card">
-        <h2>Receitas por categoria</h2>
+        <h2>${T('Receitas por categoria')}</h2>
         <div class="bars" role="list">${inc.map(r => `
-          <button class="bar-row" role="listitem" data-icat="${esc(r.id)}" aria-label="${esc(r.cat.name)}: ${money(r.v)}, ${Math.round(r.v / incTot * 100)}% das receitas">
-            <div class="bar-top"><span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(r.cat.name)}</span></span><span class="v num">${money(r.v)}<small>${Math.round(r.v / incTot * 100)}%</small></span></div>
+          <button class="bar-row" role="listitem" data-icat="${esc(r.id)}" aria-label="${esc(cn(r.cat))}: ${money(r.v)}, ${T('{p}% das receitas', { p: Math.round(r.v / incTot * 100) })}">
+            <div class="bar-top"><span class="name"><span class="nico" style="color:${colorVar(r.cat.color)}">${svgIcon(r.cat.icon)}</span><span>${esc(cn(r.cat))}</span></span><span class="v num">${money(r.v)}<small>${Math.round(r.v / incTot * 100)}%</small></span></div>
             <div class="track"><div class="fill" style="width:${(r.v / incTot * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
           </button>`).join('')}</div>
       </div>` : ''}
@@ -1415,10 +1876,10 @@ ${catBar(r, s, max)}`).join('')}</div>
     const fl = filterLabel();
     return `
       <div class="search">
-        <div class="q">${svgIcon('search')}<input type="search" id="q" placeholder="Buscar" value="${esc(ui.q)}" autocomplete="off" aria-label="Buscar nota, categoria ou valor"></div>
-        <button class="fbtn ${fl ? 'on' : ''}" id="fBtn" aria-label="Filtros">${svgIcon('filter')}</button>
+        <div class="q">${svgIcon('search')}<input type="search" id="q" placeholder="${T('Buscar')}" value="${esc(ui.q)}" autocomplete="off" aria-label="${T('Buscar nota, categoria ou valor')}"></div>
+        <button class="fbtn ${fl ? 'on' : ''}" id="fBtn" aria-label="${T('Filtros')}">${svgIcon('filter')}</button>
       </div>
-      ${fl ? `<div class="fbar"><button id="fClear" aria-label="Limpar filtros"><span>${esc(fl)}</span>${svgIcon('x')}</button></div>` : ''}
+      ${fl ? `<div class="fbar"><button id="fClear" aria-label="${T('Limpar filtros')}"><span>${esc(fl)}</span>${svgIcon('x')}</button></div>` : ''}
       <div id="results">${listResults()}</div>`;
   },
 
@@ -1431,26 +1892,26 @@ ${catBar(r, s, max)}`).join('')}</div>
     const totalS = withB.reduce((a, c) => a + (byCat.get(c.id) || 0), 0);
     const limCard = withB.length ? `
         <div class="card">
-          <h2>Limites</h2>
-          <div class="big-num num">${money(totalS)} <span class="muted">de ${money(totalB)}</span></div>
+          <h2>${T('Limites')}</h2>
+          <div class="big-num num">${money(totalS)} <span class="muted">${T('de {v}', { v: money(totalB) })}</span></div>
           <div class="bud-track" style="margin-top:10px"><div class="bud-fill" style="width:${Math.min(100, totalS / totalB * 100).toFixed(1)}%;background:${totalS > totalB ? 'var(--crit)' : totalS >= totalB * .8 ? 'var(--warn)' : 'var(--accent)'}"></div></div>
           <div class="bud-list">${withB.map(c => budRow(c, byCat.get(c.id) || 0)).join('')}</div>
         </div>` : '';
     const cardCard = `
       <div class="card" id="cardCard">
-        <div class="card-h"><h2>Cartões</h2><button class="add-ico" id="newCard" aria-label="Novo cartão">${svgIcon('add')}</button></div>
-        ${db.cards.length ? db.cards.map(cardRow).join('') : `<p class="small muted" style="margin:0 0 4px">Nenhum cartão ainda</p>`}
+        <div class="card-h"><h2>${T('Cartões')}</h2><button class="add-ico" id="newCard" aria-label="${T('Novo cartão')}">${svgIcon('add')}</button></div>
+        ${db.cards.length ? db.cards.map(cardRow).join('') : `<p class="small muted" style="margin:0 0 4px">${T('Nenhum cartão ainda')}</p>`}
       </div>`;
-    const freeCard = without.length ? `<div class="card"><h2>Sem limite</h2>${without.map(c => `
+    const freeCard = without.length ? `<div class="card"><h2>${T('Sem limite')}</h2>${without.map(c => `
         <button class="row" data-bud="${c.id}">
           ${catIco(c)}
-          <span class="mid">${esc(c.name)}<div class="small muted num">${money(byCat.get(c.id) || 0)} neste mês</div></span>
-          <span class="link">Definir</span>
+          <span class="mid">${esc(cn(c))}<div class="small muted num">${T('{v} neste mês', { v: money(byCat.get(c.id) || 0) })}</div></span>
+          <span class="link">${T('Definir')}</span>
         </button>`).join('')}</div>` : '';
     const goalCard = `
       <div class="card" id="goalCard">
-        <div class="card-h"><h2>Metas</h2><button class="add-ico" id="newGoal" aria-label="Nova meta">${svgIcon('add')}</button></div>
-        ${db.goals.length ? db.goals.map(goalRow).join('') : `<p class="small muted" style="margin:0 0 4px">Nenhuma meta ainda</p>`}
+        <div class="card-h"><h2>${T('Metas')}</h2><button class="add-ico" id="newGoal" aria-label="${T('Nova meta')}">${svgIcon('add')}</button></div>
+        ${db.goals.length ? db.goals.map(goalRow).join('') : `<p class="small muted" style="margin:0 0 4px">${T('Nenhuma meta ainda')}</p>`}
       </div>`;
     // Computador: limites à esquerda, cartões e metas à direita
     return DESK.matches ? `<div class="cols"><div class="col">${limCard}${freeCard}</div><div class="col">${cardCard}${goalCard}</div></div>`
@@ -1460,57 +1921,60 @@ ${catBar(r, s, max)}`).join('')}</div>
   ajustes() {
     const cats = db.cats.filter(c => c.type === ui.catType && catOn(c));
     const lb = db.settings.lastBackup;
-    const addBtn = attr => `<button class="add-ico" ${attr} aria-label="Nova">${svgIcon('add')}</button>`;
+    const addBtn = attr => `<button class="add-ico" ${attr} aria-label="${T('Nova')}">${svgIcon('add')}</button>`;
     return `<div class="cols"><div class="col">
       <div class="card" id="acctCard">
-        <h2>Conta</h2>
+        <h2>${T('Conta')}</h2>
         ${gLinked() ? `
         <div class="acct">
           <span class="ico" style="${icoStyle('blue')}">${svgIcon('cloud')}</span>
           <span class="mid"><div class="acct-mail">${esc(gs.email)}</div><div class="small muted" id="syncStatus">${gStatusText()}</div></span>
-          <button class="link" id="gOut">Sair</button>
+          <button class="link" id="gOut">${T('Sair')}</button>
         </div>
-        ${gs.needLogin ? '<button class="btn primary block" id="gIn" style="margin-top:12px">Entrar de novo</button>' : ''}` : `
-        <button class="btn primary block" id="gIn">Entrar com Google</button>`}
+        ${gs.needLogin ? '<button class="btn primary block" id="gIn" style="margin-top:12px">' + T('Entrar de novo') + '</button>' : ''}` : `
+        <button class="btn primary block" id="gIn">${T('Entrar com Google')}</button>`}
       </div>
       <div class="card" id="recCard">
-        <div class="card-h"><h2>Recorrentes</h2>${addBtn('id="newRec"')}</div>
-        ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(r => `<div class="sw rec-sw" data-sw="${r.id}"><button class="sw-del" aria-label="Excluir">${svgIcon('trash')}</button><div class="sw-fg">${recRowHtml(r)}</div></div>`).join('')
-          : `<p class="small muted" style="margin:0 0 4px">Nenhum recorrente ainda</p>`}
+        <div class="card-h"><h2>${T('Recorrentes')}</h2>${addBtn('id="newRec"')}</div>
+        ${db.recs.length ? [...db.recs].sort((a, b) => (a.paused - b.paused) || recNext(a).localeCompare(recNext(b))).map(r => `<div class="sw rec-sw" data-sw="${r.id}"><button class="sw-del" aria-label="${T('Excluir')}">${svgIcon('trash')}</button><div class="sw-fg">${recRowHtml(r)}</div></div>`).join('')
+          : `<p class="small muted" style="margin:0 0 4px">${T('Nenhum recorrente ainda')}</p>`}
       </div>
       <div class="card">
-        <div class="card-h"><h2>Categorias</h2>${addBtn('id="newCat"')}</div>
+        <div class="card-h"><h2>${T('Categorias')}</h2>${addBtn('id="newCat"')}</div>
         <div class="seg" id="catTypeSeg" style="margin-bottom:14px">
-          ${[['expense', 'Gasto'], ['income', 'Receita']].map(([k, l]) => `<button data-ct="${k}" class="${ui.catType === k ? 'on' : ''}">${l}</button>`).join('')}
+          ${[['expense', 'Gasto'], ['income', 'Receita']].map(([k, l]) => `<button data-ct="${k}" class="${ui.catType === k ? 'on' : ''}">${T(l)}</button>`).join('')}
         </div>
         <div class="cat-grid">${cats.map(c => `
-          <button class="cat-btn" data-editcat="${c.id}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')}
+          <button class="cat-btn" data-editcat="${c.id}">${catIco(c)}<span class="nm">${esc(cn(c))}</span></button>`).join('')}
         </div>
-        <button class="link-btn" id="togCats">Ativar e desativar</button>
+        <button class="link-btn" id="togCats">${T('Ativar e desativar')}</button>
       </div>
       </div><div class="col">
       <div class="card">
-        <h2>Aparência</h2>
+        <h2>${T('Aparência')}</h2>
         <div class="seg ico-seg" id="themeSeg">
-          ${[['auto', 'contrast', 'Automático'], ['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro']].map(([k, i, l]) => `<button data-theme="${k}" class="${db.settings.theme === k ? 'on' : ''}" aria-label="${l}">${svgIcon(i)}</button>`).join('')}
+          ${[['auto', 'contrast', 'Automático'], ['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro']].map(([k, i, l]) => `<button data-theme="${k}" class="${db.settings.theme === k ? 'on' : ''}" aria-label="${T(l)}">${svgIcon(i)}</button>`).join('')}
+        </div>
+        <div class="seg" id="langSeg" style="margin-top:10px" aria-label="${T('Idioma')}">
+          ${[['pt', 'Português'], ['en', 'English']].map(([k, l]) => `<button data-lang="${k}" lang="${k}" class="${LANG === k ? 'on' : ''}">${l}</button>`).join('')}
         </div>
       </div>
       <div class="card" id="csvCard">
-        <h2>Planilha</h2>
-        <button class="btn block" id="csvBtn">Exportar CSV</button>
+        <h2>${T('Planilha')}</h2>
+        <button class="btn block" id="csvBtn">${T('Exportar CSV')}</button>
       </div>
       <div class="card" id="backupCard">
-        <h2>Backup</h2>
+        <h2>${T('Backup')}</h2>
         <div class="btns">
-          <button class="btn primary" id="exportBtn">Exportar</button>
-          <button class="btn" id="importBtn">Importar</button>
+          <button class="btn primary" id="exportBtn">${T('Exportar')}</button>
+          <button class="btn" id="importBtn">${T('Importar')}</button>
         </div>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
-        <p class="small muted" style="margin:10px 0 0;text-align:center">${lb ? 'Último backup ' + agoText(lb) : 'Nenhum backup feito ainda'}</p>
+        <p class="small muted" style="margin:10px 0 0;text-align:center">${lb ? T('Último backup {t}', { t: agoText(lb) }) : T('Nenhum backup feito ainda')}</p>
       </div>
-      <button class="link-btn" id="tourBtn">Ver tutorial</button>
-      <button class="wipe-link" id="wipeBtn">Apagar todos os dados</button>
-      <p class="muted small" style="text-align:center">Carteira · versão 1</p>
+      <button class="link-btn" id="tourBtn">${T('Ver tutorial')}</button>
+      <button class="wipe-link" id="wipeBtn">${T('Apagar todos os dados')}</button>
+      <p class="muted small" style="text-align:center">${T('Carteira · versão 1')}</p>
       </div></div>`;
   },
 };
@@ -1518,14 +1982,14 @@ ${catBar(r, s, max)}`).join('')}</div>
 // "hoje", "ontem", "há 3 dias"
 function agoText(ts) {
   const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 864e5);
-  return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias';
+  return d <= 0 ? T('hoje') : d === 1 ? T('ontem') : T('há {n} dias', { n: d });
 }
 
 function recRowHtml(r) {
   const c = catById(r.categoryId) || fallbackCat;
   return `<button class="row ${r.paused ? 'paused' : ''}" data-rec="${r.id}">
     ${catIco(c)}
-    <span class="mid"><div>${esc(r.note || c.name)}</div><div class="small muted">${r.paused ? 'Pausado' : recLabel(r)}</div></span>
+    <span class="mid"><div>${esc(r.note || cn(c))}</div><div class="small muted">${r.paused ? T('Pausado') : recLabel(r)}</div></span>
     <span class="amt num ${r.type === 'income' ? 'in' : ''}">${r.type === 'income' ? '+' : '−'}${money(r.amount)}</span>
   </button>`;
 }
@@ -1534,13 +1998,13 @@ function listResults() {
   const list = filteredTxs();
   const groups = new Map();
   for (const t of list) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
-  if (!list.length) return `<div class="empty"><div class="big">${svgIcon('search')}</div>${db.txs.length ? 'Nada encontrado com esses filtros.' : 'Nenhum lançamento ainda.<br>Toque em <b>+</b> para começar.'}</div>`;
+  if (!list.length) return `<div class="empty"><div class="big">${svgIcon('search')}</div>${db.txs.length ? T('Nada encontrado com esses filtros.') : T('Nenhum lançamento ainda.<br>Toque em <b>+</b> para começar.')}</div>`;
   return `
     ${[...groups.entries()].map(([d, ts]) => {
       const out = sums(ts).exp;
       return `
       <div class="day"><span>${dayLabel(d)}</span>${out ? `<span class="dt num">−${money(out)}</span>` : ''}</div>`
-      + `<div class="tx-list">${ts.map(t => `<div class="sw" data-sw="${t.id}"><button class="sw-del" aria-label="Excluir">${svgIcon('trash')}</button><div class="sw-fg">${txRow(t)}</div></div>`).join('')}</div>`;
+      + `<div class="tx-list">${ts.map(t => `<div class="sw" data-sw="${t.id}"><button class="sw-del" aria-label="${T('Excluir')}">${svgIcon('trash')}</button><div class="sw-fg">${txRow(t)}</div></div>`).join('')}</div>`;
     }).join('')}`;
 }
 function bindResults(el) {
@@ -1562,7 +2026,7 @@ function deleteTx(id, row) {
   if (tx.grp) { closeSwipe(); return askDeleteGroup(tx); }
   const finish = () => {
     db.txs.splice(idx, 1); save(); swOpen = null; render();
-    toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
+    toast(tx.pending ? T('Pulado') : T('Lançamento excluído'), T('Desfazer'), () => { db.txs.splice(idx, 0, tx); save(); render(); });
   };
   swipeRemove(row, finish);
 }
@@ -1570,7 +2034,7 @@ function deleteTx(id, row) {
 function deleteGroup(tx) {
   const before = db.txs.slice(), n = db.txs.filter(t => t.grp === tx.grp).length;
   db.txs = db.txs.filter(t => t.grp !== tx.grp); save(); render();
-  toast(`Compra excluída (${n} parcelas)`, 'Desfazer', () => { db.txs = before; save(); render(); });
+  toast(T('Compra excluída ({n} parcelas)', { n }), T('Desfazer'), () => { db.txs = before; save(); render(); });
 }
 function deleteRec(id, row) {
   const idx = db.recs.findIndex(x => x.id === id);
@@ -1578,7 +2042,7 @@ function deleteRec(id, row) {
   const rec = db.recs[idx];
   swipeRemove(row, () => {
     db.recs.splice(idx, 1); save(); swOpen = null; render();
-    toast('Recorrente excluído', 'Desfazer', () => { db.recs.splice(idx, 0, rec); save(); render(); });
+    toast(T('Recorrente excluído'), T('Desfazer'), () => { db.recs.splice(idx, 0, rec); save(); render(); });
   });
 }
 // Linha sai para a esquerda e encolhe antes de sumir
@@ -1643,17 +2107,18 @@ function confirmTx(t) {
   if (!t) return;
   delete t.pending; save(); render();
   const warn = t.type === 'expense' && budgetAlerts(t.date.slice(0, 7)).find(a => a.cat.id === t.categoryId);
-  toast(warn ? (warn.level === 'crit' ? `${warn.cat.name} passou do limite` : `${warn.cat.name}: ${Math.round(warn.pct * 100)}% do limite`) : 'Confirmado',
-    warn ? null : 'Desfazer', warn ? null : () => { t.pending = true; save(); render(); });
+  toast(warn ? limitToast(warn) : T('Confirmado'),
+    warn ? null : T('Desfazer'), warn ? null : () => { t.pending = true; save(); render(); });
 }
 
+const limitToast = w => w.level === 'crit' ? T('{c} passou do limite', { c: cn(w.cat) }) : T('{c}: {p}% do limite', { c: cn(w.cat), p: Math.round(w.pct * 100) });
 // Segunda linha do lançamento: cartão (e parcela), recorrente ou categoria
 function txSub(t, c) {
   const card = t.cardId && cardById(t.cardId);
-  if (card) return svgIcon('card', 'rep') + esc(card.name) + (t.inst ? ` · ${t.inst[0]}/${t.inst[1]}` + (t.early ? ' antecipada' : t.buy && t.buy !== t.date ? ` de ${shortDay(t.buy)}` : '') : '')
-    + (t.note && !t.inst ? ' · ' + esc(c.name) : '');
-  if (t.recId && recById(t.recId)) return svgIcon('repeat', 'rep') + (t.note ? esc(c.name) : 'Recorrente');
-  return t.note ? esc(c.name) : '';
+  if (card) return svgIcon('card', 'rep') + esc(card.name) + (t.inst ? ` · ${t.inst[0]}/${t.inst[1]}` + (t.early ? T(' antecipada') : t.buy && t.buy !== t.date ? T(' de {d}', { d: shortDay(t.buy) }) : '') : '')
+    + (t.note && !t.inst ? ' · ' + esc(cn(c)) : '');
+  if (t.recId && recById(t.recId)) return svgIcon('repeat', 'rep') + (t.note ? esc(cn(c)) : T('Recorrente'));
+  return t.note ? esc(cn(c)) : '';
 }
 function txRow(t) {
   const c = catById(t.categoryId) || fallbackCat;
@@ -1661,14 +2126,14 @@ function txRow(t) {
   if (t.pending) return `<div class="tx pend">
     <button class="tx-in" data-tx="${t.id}">
       ${catIco(c)}
-      <span class="mid"><div class="t1">${esc(t.note || c.name)}</div><div class="t2">${svgIcon('repeat', 'rep')}Previsto</div></span>
+      <span class="mid"><div class="t1">${esc(t.note || cn(c))}</div><div class="t2">${svgIcon('repeat', 'rep')}${T('Previsto')}</div></span>
       <span class="amt num ${t.type === 'income' ? 'in' : ''}">${sign}${money(t.amount)}</span>
     </button>
-    <button class="cfm" data-cfm="${t.id}">Confirmar</button>
+    <button class="cfm" data-cfm="${t.id}">${T('Confirmar')}</button>
   </div>`;
   return `<button class="tx ${isFut(t) ? 'fut' : ''}" data-tx="${t.id}">
     ${catIco(c)}
-    <span class="mid"><div class="t1">${esc(t.note || c.name)}</div><div class="t2">${txSub(t, c)}</div></span>
+    <span class="mid"><div class="t1">${esc(t.note || cn(c))}</div><div class="t2">${txSub(t, c)}</div></span>
     <span class="amt num ${t.type === 'income' ? 'in' : ''}">${sign}${money(t.amount)}</span>
   </button>`;
 }
@@ -1680,8 +2145,8 @@ function budRow(c, spent) {
   return `<button class="bud" data-bud="${c.id}">
     <div class="bud-top">
       ${catIco(c)}
-      <span class="mid"><div class="n">${esc(c.name)}</div>
-        <div class="s num">${money(spent)} de ${money(c.budget)}</div></span>
+      <span class="mid"><div class="n">${esc(cn(c))}</div>
+        <div class="s num">${T('{a} de {b}', { a: money(spent), b: money(c.budget) })}</div></span>
       ${lvl ? `<span class="tag ${lvl} num">${Math.round(pct * 100)}%</span>` : `<span class="small muted num">${Math.round(pct * 100)}%</span>`}
     </div>
     <div class="bud-track"><div class="bud-fill" style="width:${Math.min(100, pct * 100).toFixed(1)}%;background:${fillColor}"></div></div>
@@ -1710,7 +2175,7 @@ function filteredTxs() {
     }
     if (q) {
       const c = catById(t.categoryId) || fallbackCat;
-      const hay = norm(t.note + ' ' + c.name);
+      const hay = norm(t.note + ' ' + c.name + ' ' + cn(c));
       const amtMatch = qAmount && /^[\d.,\s]+$/.test(ui.q.trim()) && Math.floor(t.amount / 100) === Math.floor(qAmount / 100);
       if (!hay.includes(q) && !amtMatch) return false;
     }
@@ -1787,9 +2252,14 @@ const BIND = {
     $$('#themeSeg button', el).forEach(b => b.onclick = () => {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
     });
+    $$('#langSeg button', el).forEach(b => b.onclick = () => {
+      if (b.dataset.lang === LANG) return;
+      db.settings.lang = b.dataset.lang; save(); applyLang(); render();
+    });
     $('#wipeBtn', el).onclick = async () => {
-      if (!await confirmSheet('Apagar todos os dados?', gLinked() ? 'Tudo será apagado do aparelho e do Drive.' : 'Tudo será apagado do aparelho.', 'Apagar tudo', true)) return;
-      db = freshData(); save(); render(); toast('Dados apagados');
+      if (!await confirmSheet(T('Apagar todos os dados?'), gLinked() ? T('Tudo será apagado do aparelho e do Drive.') : T('Tudo será apagado do aparelho.'), T('Apagar tudo'), true)) return;
+      const lang = db.settings.lang;
+      db = freshData(); if (lang) db.settings.lang = lang; save(); render(); toast(T('Dados apagados'));
     };
   },
 };
@@ -1834,17 +2304,17 @@ function amountField(inp) {
 // à direita, sem Cancelar/Salvar no topo (puxar para baixo fecha) e botão grande de salvar embaixo.
 const hbSpacer = '<span class="hb"></span>';
 const sheetHead = (title, right = hbSpacer, id = '') => `<div class="sheet-h">${hbSpacer}<h3 ${id ? `id="${id}"` : ''}>${title}</h3>${right}</div>`;
-const typeSegHtml = id => `<div class="seg type-seg" id="${id}"><button data-type="expense" class="t-expense">Gasto</button><button data-type="income" class="t-income">Receita</button></div>`;
+const typeSegHtml = id => `<div class="seg type-seg" id="${id}"><button data-type="expense" class="t-expense">${T('Gasto')}</button><button data-type="income" class="t-income">${T('Receita')}</button></div>`;
 const catGridHtml = (type, catId) => db.cats.filter(c => c.type === type && (catOn(c) || c.id === catId)).map(c => `
-  <button class="cat-btn ${c.id === catId ? 'on' : ''}" data-c="${c.id}" style="--cc:${colorVar(c.color)}">${catIco(c)}<span class="nm">${esc(c.name)}</span></button>`).join('')
-  || '<p class="muted small">Crie uma categoria em Ajustes.</p>';
+  <button class="cat-btn ${c.id === catId ? 'on' : ''}" data-c="${c.id}" style="--cc:${colorVar(c.color)}">${catIco(c)}<span class="nm">${esc(cn(c))}</span></button>`).join('')
+  || `<p class="muted small">${T('Crie uma categoria em Ajustes.')}</p>`;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
-const dateLabel = v => { const [y, m, d] = v.split('-').map(Number); return `${d} ${MONTHS_SHORT[m - 1]}` + (y !== new Date().getFullYear() ? ` ${y}` : ''); };
+const dateLabel = v => { const [y, m, d] = v.split('-').map(Number); return shortDay(v) + (y !== new Date().getFullYear() ? ` ${y}` : ''); };
 let sheetStack = 0;
 function openSheet(html, mount, onClose) {
   const ov = document.createElement('div');
   ov.className = 'overlay';
-  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div><button class="sx" data-close aria-label="Fechar">${svgIcon('x')}</button>${html}</div>`;
+  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div><button class="sx" data-close aria-label="${T('Fechar')}">${svgIcon('x')}</button>${html}</div>`;
   document.body.appendChild(ov);
   sheetStack++;
   paintStatusBar();
@@ -1910,14 +2380,14 @@ function dragToClose(sheet, close) {
 }
 
 // Filtros da aba Lançamentos
-const fmtShort = ds => { const [, m, d] = ds.split('-'); return `${d}/${m}`; };
+const fmtShort = ds => { const [, m, d] = ds.split('-'); return LANG === 'en' ? `${+m}/${+d}` : `${d}/${m}`; };
 function filterLabel() {
   const parts = [];
   const c = catById(ui.fCat);
-  if (c) parts.push(c.name);
-  else if (ui.fType !== 'all') parts.push(ui.fType === 'expense' ? 'Gastos' : 'Receitas');
-  if (ui.fPeriod === 'all') parts.push('Todo o período');
-  if (ui.fPeriod === 'range') parts.push(`${ui.fFrom ? fmtShort(ui.fFrom) : '...'} a ${ui.fTo ? fmtShort(ui.fTo) : '...'}`);
+  if (c) parts.push(cn(c));
+  else if (ui.fType !== 'all') parts.push(ui.fType === 'expense' ? T('Gastos') : T('Receitas'));
+  if (ui.fPeriod === 'all') parts.push(T('Todo o período'));
+  if (ui.fPeriod === 'range') parts.push(T('{a} a {b}', { a: ui.fFrom ? fmtShort(ui.fFrom) : '...', b: ui.fTo ? fmtShort(ui.fTo) : '...' }));
   return parts.join(' · ');
 }
 function clearFilters() { Object.assign(ui, { fType: 'all', fCat: '', fPeriod: 'month' }); }
@@ -1925,19 +2395,19 @@ function openFilterSheet() {
   const draw = sheet => {
     const cats = db.cats.filter(c => ui.fType === 'all' || c.type === ui.fType);
     $('#fBody', sheet).innerHTML = `
-      <div class="fgroup"><label>Tipo</label><div class="seg">
-        ${[['all', 'Todos'], ['expense', 'Gastos'], ['income', 'Receitas']].map(([k, l]) => `<button data-ftype="${k}" class="${ui.fType === k ? 'on' : ''}">${l}</button>`).join('')}
+      <div class="fgroup"><label>${T('Tipo')}</label><div class="seg">
+        ${[['all', 'Todos'], ['expense', 'Gastos'], ['income', 'Receitas']].map(([k, l]) => `<button data-ftype="${k}" class="${ui.fType === k ? 'on' : ''}">${T(l)}</button>`).join('')}
       </div></div>
-      <div class="fgroup"><label for="fCat">Categoria</label>
-        <select id="fCat"><option value="">Todas</option>
-          ${cats.map(c => `<option value="${c.id}" ${ui.fCat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+      <div class="fgroup"><label for="fCat">${T('Categoria')}</label>
+        <select id="fCat"><option value="">${T('Todas')}</option>
+          ${cats.map(c => `<option value="${c.id}" ${ui.fCat === c.id ? 'selected' : ''}>${esc(cn(c))}</option>`).join('')}
         </select></div>
-      <div class="fgroup"><label>Período</label><div class="seg">
-        ${[['month', 'Mês'], ['all', 'Tudo'], ['range', 'Datas']].map(([k, l]) => `<button data-fper="${k}" class="${ui.fPeriod === k ? 'on' : ''}">${l}</button>`).join('')}
+      <div class="fgroup"><label>${T('Período')}</label><div class="seg">
+        ${[['month', 'Mês'], ['all', 'Tudo'], ['range', 'Datas']].map(([k, l]) => `<button data-fper="${k}" class="${ui.fPeriod === k ? 'on' : ''}">${T(l)}</button>`).join('')}
       </div>
       ${ui.fPeriod === 'range' ? `<div class="two" style="margin-top:8px">
-        <input type="date" id="fFrom" value="${ui.fFrom}" aria-label="De">
-        <input type="date" id="fTo" value="${ui.fTo}" aria-label="Até"></div>` : ''}
+        <input type="date" id="fFrom" value="${ui.fFrom}" aria-label="${T('De')}">
+        <input type="date" id="fTo" value="${ui.fTo}" aria-label="${T('Até')}"></div>` : ''}
       </div>`;
     const upd = () => { render(); draw(sheet); };
     $$('[data-ftype]', sheet).forEach(b => b.onclick = () => {
@@ -1957,11 +2427,11 @@ function openFilterSheet() {
     if (t) t.onchange = () => { ui.fTo = t.value; render(); };
   };
   openSheet(`
-    ${sheetHead('Filtros', `<button class="hb" id="fReset" aria-label="Limpar filtros">${svgIcon('broom')}</button>`)}
+    ${sheetHead(T('Filtros'), `<button class="hb" id="fReset" aria-label="${T('Limpar filtros')}">${svgIcon('broom')}</button>`)}
     <div id="fBody"></div>
-    <button class="btn primary block save-btn" data-close>Pronto</button>`, sheet => {
+    <button class="btn primary block save-btn" data-close>${T('Pronto')}</button>`, sheet => {
     draw(sheet);
-    $('#fReset', sheet).onclick = () => { clearFilters(); render(); draw(sheet); toast('Filtros limpos'); };
+    $('#fReset', sheet).onclick = () => { clearFilters(); render(); draw(sheet); toast(T('Filtros limpos')); };
   });
 }
 
@@ -1977,9 +2447,9 @@ function openMonthSheet() {
     }).join('');
   };
   openSheet(`
-    <div class="sheet-h"><button class="hb" id="yPrev" aria-label="Ano anterior">${svgIcon('left')}</button><h3 id="yrLbl"></h3><button class="hb" id="yNext" aria-label="Próximo ano">${svgIcon('right')}</button></div>
+    <div class="sheet-h"><button class="hb" id="yPrev" aria-label="${T('Ano anterior')}">${svgIcon('left')}</button><h3 id="yrLbl"></h3><button class="hb" id="yNext" aria-label="${T('Próximo ano')}">${svgIcon('right')}</button></div>
     <div class="mgrid" id="mgrid"></div>
-    <button class="btn block save-btn" id="mNow">Mês atual</button>`, (sheet, close) => {
+    <button class="btn block save-btn" id="mNow">${T('Mês atual')}</button>`, (sheet, close) => {
     draw(sheet);
     $('#yPrev', sheet).onclick = () => { year--; draw(sheet); };
     $('#yNext', sheet).onclick = () => { year++; draw(sheet); };
@@ -2002,7 +2472,7 @@ function confirmSheet(title, text, okLabel, danger) {
       ${sheetHead(esc(title))}
       ${text ? `<p class="muted msg">${esc(text)}</p>` : ''}
       <button class="btn primary block save-btn ${danger ? 'crit' : ''}" id="cOk">${esc(okLabel)}</button>
-      <button class="link-btn" data-close>Cancelar</button>`, (sheet, close) => {
+      <button class="link-btn" data-close>${T('Cancelar')}</button>`, (sheet, close) => {
       $('#cOk', sheet).onclick = () => { finish(true); close(); };
       $$('[data-close]', sheet).forEach(b => b.addEventListener('click', () => finish(false)));
       sheet.parentElement.addEventListener('click', e => { if (e.target === sheet.parentElement) finish(false); });
@@ -2044,35 +2514,35 @@ function openTxSheet(tx) {
   const nFut = grp ? grp.filter(isFut).length : 0;
 
   openSheet(`
-    ${sheetHead('', editing ? hbSpacer : `<button class="hb" id="txClear" aria-label="Limpar">${svgIcon('broom')}</button>`, 'txTitle')}
+    ${sheetHead('', editing ? hbSpacer : `<button class="hb" id="txClear" aria-label="${T('Limpar')}">${svgIcon('broom')}</button>`, 'txTitle')}
     ${grp ? '' : typeSegHtml('txType')}
-    <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${grp ? centsToInput(grp.reduce((a, t) => a + t.amount, 0)) : tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="Valor"></div>
+    <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="${zero()}" autocomplete="off" value="${grp ? centsToInput(grp.reduce((a, t) => a + t.amount, 0)) : tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="${T('Valor')}"></div>
     <div class="tx-side"><div class="cat-grid" id="txCats"></div><div class="dcal" id="txCal"></div></div>
     <div class="seg date-seg" id="txDateSeg">
-      <button data-d="0">Hoje</button>
-      <button data-d="1">Ontem</button>
-      <label id="txDateOther">${svgIcon('calendar')}<span>Outra data</span><input type="date" id="txDate" value="${grp ? tx.buy || grp[0].date : tx ? tx.date : dr && dr.date && dr.date.slice(0, 7) === ui.month ? dr.date : defaultTxDate()}" aria-label="Escolher data"></label>
+      <button data-d="0">${T('Hoje')}</button>
+      <button data-d="1">${T('Ontem')}</button>
+      <label id="txDateOther">${svgIcon('calendar')}<span>${T('Outra data')}</span><input type="date" id="txDate" value="${grp ? tx.buy || grp[0].date : tx ? tx.date : dr && dr.date && dr.date.slice(0, 7) === ui.month ? dr.date : defaultTxDate()}" aria-label="${T('Escolher data')}"></label>
     </div>
-    <input type="text" id="txNote" placeholder="Nota (opcional)" value="${esc(tx ? tx.note : dr ? dr.note : '')}" maxlength="120">
-    ${db.cards.length ? `<button class="opt-row" id="txPayRow">${svgIcon('card')}<span>Cartão</span><span class="v" id="txPayV"></span>${CHEV}</button>
-         <div class="seg rep-seg pay-seg" id="txPay" hidden><button data-pay="">Nenhum</button>${db.cards.map(c => `<button data-pay="${c.id}">${esc(c.name)}</button>`).join('')}</div>
-         ${!canInst ? '' : `<div class="opt-row inst-row" id="txInstRow" hidden>${svgIcon('layers')}<span>Parcelas</span><span class="v num" id="txInstV"></span><button class="ib" data-inst="-1" aria-label="Menos parcelas">${svgIcon('minus')}</button><button class="ib" data-inst="1" aria-label="Mais parcelas">${svgIcon('add')}</button></div>`}` : ''}
-    ${grp ? `<p class="small muted inst-info">Parcela ${tx.inst[0]} de ${grp.length}${nFut ? ` · ${nFut === 1 ? '1 futura' : nFut + ' futuras'}` : ''}</p>` : rec ? `<button class="row" id="txRec" style="padding:12px 4px 0"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? ' · pausado' : ''}</span><span class="link" style="font-size:14px">Gerenciar</span></button>`
-      : `<button class="opt-row" id="txRepRow">${svgIcon('repeat')}<span>Repetir</span><span class="v" id="txRepV"></span>${CHEV}</button>
-         <div class="seg rep-seg" id="txRep" hidden>${FREQS.map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div>`}
-    <button class="btn primary block save-btn" id="txSave2">${tx && tx.pending ? 'Confirmar' : 'Salvar'}</button>
-    ${grp && nFut ? `<button class="btn block" id="txEarly" style="margin-top:8px">Antecipar ${nFut === 1 ? 'a parcela futura' : nFut + ' parcelas futuras'}</button>` : ''}
-    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? 'Pular este' : grp ? 'Excluir compra' : 'Excluir'}</button>` : ''}
+    <input type="text" id="txNote" placeholder="${T('Nota (opcional)')}" value="${esc(tx ? tx.note : dr ? dr.note : '')}" maxlength="120">
+    ${db.cards.length ? `<button class="opt-row" id="txPayRow">${svgIcon('card')}<span>${T('Cartão')}</span><span class="v" id="txPayV"></span>${CHEV}</button>
+         <div class="seg rep-seg pay-seg" id="txPay" hidden><button data-pay="">${T('Nenhum')}</button>${db.cards.map(c => `<button data-pay="${c.id}">${esc(c.name)}</button>`).join('')}</div>
+         ${!canInst ? '' : `<div class="opt-row inst-row" id="txInstRow" hidden>${svgIcon('layers')}<span>${T('Parcelas')}</span><span class="v num" id="txInstV"></span><button class="ib" data-inst="-1" aria-label="${T('Menos parcelas')}">${svgIcon('minus')}</button><button class="ib" data-inst="1" aria-label="${T('Mais parcelas')}">${svgIcon('add')}</button></div>`}` : ''}
+    ${grp ? `<p class="small muted inst-info">${T('Parcela {i} de {n}', { i: tx.inst[0], n: grp.length })}${nFut ? ` · ${Tn(nFut, '1 futura', '{n} futuras')}` : ''}</p>` : rec ? `<button class="row" id="txRec" style="padding:12px 4px 0"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? T(' · pausado') : ''}</span><span class="link" style="font-size:14px">${T('Gerenciar')}</span></button>`
+      : `<button class="opt-row" id="txRepRow">${svgIcon('repeat')}<span>${T('Repetir')}</span><span class="v" id="txRepV"></span>${CHEV}</button>
+         <div class="seg rep-seg" id="txRep" hidden>${FREQS.map(([k, l]) => `<button data-freq="${k}">${T(l)}</button>`).join('')}</div>`}
+    <button class="btn primary block save-btn" id="txSave2">${tx && tx.pending ? T('Confirmar') : T('Salvar')}</button>
+    ${grp && nFut ? `<button class="btn block" id="txEarly" style="margin-top:8px">${Tn(nFut, 'Antecipar a parcela futura', 'Antecipar {n} parcelas futuras')}</button>` : ''}
+    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? T('Pular este') : grp ? T('Excluir compra') : T('Excluir')}</button>` : ''}
   `, (sheet, close) => {
         const amt = $('#txAmount', sheet);
     amountField(amt);
     const paintType = () => {
       $$('#txType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
       $('#txAmtBox', sheet).className = 'amount-box t-' + type;
-      $('#txTitle', sheet).textContent = tx && tx.pending ? 'Previsto'
+      $('#txTitle', sheet).textContent = T(tx && tx.pending ? 'Previsto'
         : grp ? 'Editar compra'
         : editing ? (type === 'expense' ? 'Editar gasto' : 'Editar receita')
-        : (type === 'expense' ? 'Novo gasto' : 'Nova receita');
+        : (type === 'expense' ? 'Novo gasto' : 'Nova receita'));
       $('#txCats', sheet).innerHTML = catGridHtml(type, catId);
       $$('[data-c]', sheet).forEach(b => b.onclick = () => { catId = b.dataset.c; paintType(); });
       paintPay();
@@ -2085,14 +2555,14 @@ function openTxSheet(tx) {
       const exp = type === 'expense';
       payRow.hidden = !exp; if (!exp) showPay(false);
       const c = payId && cardById(payId);
-      $('#txPayV', sheet).textContent = c ? c.name : 'Nenhum';
+      $('#txPayV', sheet).textContent = c ? c.name : T('Nenhum');
       $$('#txPay button', sheet).forEach(b => b.classList.toggle('on', b.dataset.pay === payId));
       if (instRow) {
         instRow.hidden = !(exp && c);
         const n = exp && c ? nInst : 1, cents = parseAmount(amt.value);
-        $('#txInstV', sheet).textContent = n === 1 ? 'À vista' : cents ? `${n}x de ${money(Math.ceil(cents / n))}` : `${n}x`;
+        $('#txInstV', sheet).textContent = n === 1 ? T('À vista') : cents ? T('{n}x de {v}', { n, v: money(Math.ceil(cents / n)) }) : `${n}x`;
         const rr = $('#txRepRow', sheet);
-        if (rr && n > 1) { freq = 'none'; $('#txRepV', sheet).textContent = 'Não'; $('#txRep', sheet).hidden = true; rr.classList.remove('open'); }
+        if (rr && n > 1) { freq = 'none'; $('#txRepV', sheet).textContent = T('Não'); $('#txRep', sheet).hidden = true; rr.classList.remove('open'); }
         if (rr) rr.hidden = n > 1;
       }
     };
@@ -2121,10 +2591,10 @@ function openTxSheet(tx) {
       for (let i = 0; i < first; i++) days += '<span></span>';
       for (let d = 1; d <= n; d++) {
         const v = `${calYm}-${pad(d)}`;
-        days += `<button data-day="${v}" class="${v === sel ? 'on' : ''} ${v === today ? 'now' : ''}" aria-label="${d} de ${MONTHS[m - 1]}">${d}</button>`;
+        days += `<button data-day="${v}" class="${v === sel ? 'on' : ''} ${v === today ? 'now' : ''}" aria-label="${dayMonth(d, m)}">${d}</button>`;
       }
-      cal.innerHTML = `<div class="dcal-h"><button data-cm="-1" aria-label="Mês anterior">${svgIcon('left')}</button><b>${cap(MONTHS[m - 1])} <span class="muted">${y}</span></b><button data-cm="1" aria-label="Próximo mês">${svgIcon('right')}</button></div>
-        <div class="dcal-w">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(w => `<span>${w}</span>`).join('')}</div>
+      cal.innerHTML = `<div class="dcal-h"><button data-cm="-1" aria-label="${T('Mês anterior')}">${svgIcon('left')}</button><b>${cap(MONTHS[m - 1])} <span class="muted">${y}</span></b><button data-cm="1" aria-label="${T('Próximo mês')}">${svgIcon('right')}</button></div>
+        <div class="dcal-w">${WEEKDAYS.map(w => w[0].toUpperCase()).map(w => `<span>${w}</span>`).join('')}</div>
         <div class="dcal-g">${days}</div>`;
       $$('[data-cm]', cal).forEach(b => b.onclick = () => { calYm = shiftMonth(calYm, +b.dataset.cm); paintCal(); });
       $$('[data-day]', cal).forEach(b => b.onclick = () => { dIn.value = b.dataset.day; paintDate(); });
@@ -2136,7 +2606,7 @@ function openTxSheet(tx) {
       $$('#txDateSeg button', sheet).forEach(b => b.classList.toggle('on', b.dataset.d === k));
       const lab = $('#txDateOther', sheet);
       lab.classList.toggle('on', !k);
-      $('span', lab).textContent = k ? 'Outra data' : dateLabel(v);
+      $('span', lab).textContent = k ? T('Outra data') : dateLabel(v);
     };
     $$('#txDateSeg button', sheet).forEach(b => b.onclick = () => { dIn.value = daysAgo(+b.dataset.d); paintDate(); });
     dIn.addEventListener('change', paintDate);
@@ -2146,7 +2616,7 @@ function openTxSheet(tx) {
     const repRow = $('#txRepRow', sheet), repSeg = $('#txRep', sheet);
     const paintFreq = () => {
       $$('#txRep button', sheet).forEach(b => b.classList.toggle('on', b.dataset.freq === freq));
-      const v = $('#txRepV', sheet); if (v) v.textContent = FREQS.find(f => f[0] === freq)[1];
+      const v = $('#txRepV', sheet); if (v) v.textContent = T(FREQS.find(f => f[0] === freq)[1]);
     };
     const showRep = on => { if (!repSeg) return; repSeg.hidden = !on; repRow.classList.toggle('open', on); };
     if (repRow) repRow.onclick = () => showRep(repSeg.hidden);
@@ -2157,8 +2627,8 @@ function openTxSheet(tx) {
 
     const doSave = () => {
       const cents = parseAmount(amt.value);
-      if (!cents) { toast('Digite um valor'); amt.focus(); return; }
-      if (!catId || !catById(catId)) { toast('Escolha uma categoria'); return; }
+      if (!cents) { toast(T('Digite um valor')); amt.focus(); return; }
+      if (!catId || !catById(catId)) { toast(T('Escolha uma categoria')); return; }
       const date = $('#txDate', sheet).value || todayStr();
       const note = $('#txNote', sheet).value.trim();
       let t = tx;
@@ -2211,10 +2681,10 @@ function openTxSheet(tx) {
       if (!editing) ui.month = date.slice(0, 7);
       render();
       const warn = type === 'expense' && budgetAlerts(date.slice(0, 7)).find(a => a.cat.id === catId);
-      if (warn) toast(warn.level === 'crit' ? `${warn.cat.name} passou do limite` : `${warn.cat.name}: ${Math.round(warn.pct * 100)}% do limite`);
-      else if (parts > 1 && !editing) toast(`Compra em ${parts}x no ${card.name}`);
-      else if (freq !== 'none') toast(made ? `Recorrente criado · ${made} para confirmar` : 'Recorrente criado');
-      else toast(wasPending ? 'Confirmado' : editing ? 'Lançamento atualizado' : (type === 'expense' ? 'Gasto salvo' : 'Receita salva'));
+      if (warn) toast(limitToast(warn));
+      else if (parts > 1 && !editing) toast(T('Compra em {n}x no {c}', { n: parts, c: card.name }));
+      else if (freq !== 'none') toast(made ? T('Recorrente criado · {n} para confirmar', { n: made }) : T('Recorrente criado'));
+      else toast(T(wasPending ? 'Confirmado' : editing ? 'Lançamento atualizado' : (type === 'expense' ? 'Gasto salvo' : 'Receita salva')));
     };
     $('#txSave2', sheet).onclick = doSave;
     const clr = $('#txClear', sheet);
@@ -2222,7 +2692,7 @@ function openTxSheet(tx) {
       txDraft = null; type = 'expense'; catId = defaultCat(type); freq = 'none'; payId = ''; nInst = 1;
       amt.value = ''; amt.dispatchEvent(new Event('input')); dIn.value = defaultTxDate(); $('#txNote', sheet).value = '';
       paintType(); paintDate(); paintFreq(); showRep(false);
-      toast('Campos limpos');
+      toast(T('Campos limpos'));
     };
     $('#txNote', sheet).addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); });
     amt.addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); });
@@ -2233,7 +2703,7 @@ function openTxSheet(tx) {
       const idx = db.txs.indexOf(tx);
       if (idx < 0) return;
       db.txs.splice(idx, 1); save(); close(); render();
-      toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
+      toast(tx.pending ? T('Pulado') : T('Lançamento excluído'), T('Desfazer'), () => { db.txs.splice(idx, 0, tx); save(); render(); });
     };
     const early = $('#txEarly', sheet);
     if (early) early.onclick = async () => { close(); await anticipateGroup(tx); };
@@ -2252,13 +2722,13 @@ function openRecSheet(rec) {
   openSheet(`
     ${sheetHead('', hbSpacer, 'rTitle')}
     ${typeSegHtml('rType')}
-    <div class="amount-box" id="rAmtBox"><span>R$</span><input id="rAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${rec ? centsToInput(rec.amount) : ''}" aria-label="Valor"></div>
+    <div class="amount-box" id="rAmtBox"><span>R$</span><input id="rAmount" inputmode="numeric" placeholder="${zero()}" autocomplete="off" value="${rec ? centsToInput(rec.amount) : ''}" aria-label="${T('Valor')}"></div>
     <div class="cat-grid" id="rCats"></div>
-    <div class="seg rep-seg" id="rFreq">${FREQS.slice(1).map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div>
-    <label class="opt-row date-row">${svgIcon('calendar')}<span>${rec && rec.paused ? 'Retomar em' : 'Próximo'}</span><span class="v" id="rDateV"></span>${CHEV}<input type="date" id="rDate" value="${next}" aria-label="Data do próximo"></label>
-    <input type="text" id="rNote" class="note-in" placeholder="Nota (ex.: Netflix)" value="${esc(rec ? rec.note : '')}" maxlength="120">
-    <button class="btn primary block save-btn" id="rSave">Salvar</button>
-    ${editing ? `<div class="btns sub-btns"><button class="btn" id="rPause">${rec.paused ? 'Retomar' : 'Pausar'}</button><button class="btn danger" id="rDel">Excluir</button></div>` : ''}
+    <div class="seg rep-seg" id="rFreq">${FREQS.slice(1).map(([k, l]) => `<button data-freq="${k}">${T(l)}</button>`).join('')}</div>
+    <label class="opt-row date-row">${svgIcon('calendar')}<span>${rec && rec.paused ? T('Retomar em') : T('Próximo')}</span><span class="v" id="rDateV"></span>${CHEV}<input type="date" id="rDate" value="${next}" aria-label="${T('Data do próximo')}"></label>
+    <input type="text" id="rNote" class="note-in" placeholder="${T('Nota (ex.: Netflix)')}" value="${esc(rec ? rec.note : '')}" maxlength="120">
+    <button class="btn primary block save-btn" id="rSave">${T('Salvar')}</button>
+    ${editing ? `<div class="btns sub-btns"><button class="btn" id="rPause">${rec.paused ? T('Retomar') : T('Pausar')}</button><button class="btn danger" id="rDel">${T('Excluir')}</button></div>` : ''}
   `, (sheet, close) => {
     const amt = $('#rAmount', sheet);
     amountField(amt);
@@ -2266,7 +2736,7 @@ function openRecSheet(rec) {
       $$('#rType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
       $$('#rFreq button', sheet).forEach(b => b.classList.toggle('on', b.dataset.freq === freq));
       $('#rAmtBox', sheet).className = 'amount-box t-' + type;
-      $('#rTitle', sheet).textContent = (editing ? (type === 'expense' ? 'Editar gasto fixo' : 'Editar receita fixa') : (type === 'expense' ? 'Novo gasto fixo' : 'Nova receita fixa'));
+      $('#rTitle', sheet).textContent = T(editing ? (type === 'expense' ? 'Editar gasto fixo' : 'Editar receita fixa') : (type === 'expense' ? 'Novo gasto fixo' : 'Nova receita fixa'));
       $('#rCats', sheet).innerHTML = catGridHtml(type, catId);
       $$('[data-c]', sheet).forEach(b => b.onclick = () => { catId = b.dataset.c; paint(); });
     };
@@ -2285,8 +2755,8 @@ function openRecSheet(rec) {
 
     const doSave = (pausedState) => {
       const cents = parseAmount(amt.value);
-      if (!cents) { toast('Digite um valor'); amt.focus(); return; }
-      if (!catId || !catById(catId)) { toast('Escolha uma categoria'); return; }
+      if (!cents) { toast(T('Digite um valor')); amt.focus(); return; }
+      if (!catId || !catById(catId)) { toast(T('Escolha uma categoria')); return; }
       const date = $('#rDate', sheet).value || todayStr();
       const note = $('#rNote', sheet).value.trim();
       const r = rec || { id: uid(), createdAt: Date.now() };
@@ -2294,7 +2764,7 @@ function openRecSheet(rec) {
       if (!rec) db.recs.push(r);
       const made = runRecs();
       save(); close(); render();
-      toast(r.paused ? 'Recorrente pausado' : made ? `Recorrente salvo · ${made} para confirmar` : 'Recorrente salvo');
+      toast(r.paused ? T('Recorrente pausado') : made ? T('Recorrente salvo · {n} para confirmar', { n: made }) : T('Recorrente salvo'));
     };
     $('#rSave', sheet).onclick = () => doSave(rec && rec.paused);
     $('#rNote', sheet).addEventListener('keydown', e => { if (e.key === 'Enter') doSave(rec && rec.paused); });
@@ -2303,7 +2773,7 @@ function openRecSheet(rec) {
       if (rec.paused) {                                     // retoma a partir da data escolhida, sem lançar o tempo parado
         doSave(false);
       } else {
-        rec.paused = true; save(); close(); render(); toast('Recorrente pausado');
+        rec.paused = true; save(); close(); render(); toast(T('Recorrente pausado'));
       }
     };
     const del = $('#rDel', sheet);
@@ -2311,7 +2781,7 @@ function openRecSheet(rec) {
       const idx = db.recs.indexOf(rec);
       if (idx < 0) return;
       db.recs.splice(idx, 1); save(); close(); render();
-      toast('Recorrente excluído', 'Desfazer', () => { db.recs.splice(idx, 0, rec); save(); render(); });
+      toast(T('Recorrente excluído'), T('Desfazer'), () => { db.recs.splice(idx, 0, rec); save(); render(); });
     };
   });
 }
@@ -2321,39 +2791,40 @@ function openBudgetSheet(cat) {
   if (!cat) return;
   const spent = expenseByCat(ui.month).get(cat.id) || 0;
   openSheet(`
-    ${sheetHead(esc(cat.name))}
+    ${sheetHead(esc(cn(cat)))}
     <div style="display:flex;justify-content:center;margin:2px 0 4px">${catIco(cat).replace('class="ico"', 'class="ico big-ico"')}</div>
-    <div class="amount-box"><span>R$</span><input id="bAmount" inputmode="numeric" placeholder="0,00" value="${cat.budget ? centsToInput(cat.budget) : ''}" aria-label="Limite mensal"></div>
-    <p class="muted small hint">Limite por mês · gasto em ${monthLabel(ui.month, true)}: <span class="num">${money(spent)}</span></p>
-    <button class="btn primary block save-btn" id="bSave">Salvar</button>
-    ${cat.budget ? `<button class="btn danger block sub-btns" id="bClear">Remover limite</button>` : ''}
+    <div class="amount-box"><span>R$</span><input id="bAmount" inputmode="numeric" placeholder="${zero()}" value="${cat.budget ? centsToInput(cat.budget) : ''}" aria-label="${T('Limite mensal')}"></div>
+    <p class="muted small hint">${T('Limite por mês · gasto em {m}:', { m: monthLabel(ui.month, true) })} <span class="num">${money(spent)}</span></p>
+    <button class="btn primary block save-btn" id="bSave">${T('Salvar')}</button>
+    ${cat.budget ? `<button class="btn danger block sub-btns" id="bClear">${T('Remover limite')}</button>` : ''}
   `, (sheet, close) => {
     const inp = $('#bAmount', sheet);
     amountField(inp);
     setTimeout(() => inp.focus(), 260);
-    const doSave = () => { cat.budget = parseAmount(inp.value); save(); close(); render(); toast(cat.budget ? 'Limite salvo' : 'Limite removido'); };
+    const doSave = () => { cat.budget = parseAmount(inp.value); save(); close(); render(); toast(cat.budget ? T('Limite salvo') : T('Limite removido')); };
     $('#bSave', sheet).onclick = doSave;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); });
     const cl = $('#bClear', sheet);
-    if (cl) cl.onclick = () => { cat.budget = 0; save(); close(); render(); toast('Limite removido'); };
+    if (cl) cl.onclick = () => { cat.budget = 0; save(); close(); render(); toast(T('Limite removido')); };
   });
 }
 
 // Criar / editar categoria
 function openCatSheet(cat, newType) {
   const editing = !!cat;
+  const shown = cat ? cn(cat) : '';   // em inglês as categorias do app aparecem traduzidas; sem mudança, guarda o nome original
   const draft = cat ? { ...cat } : { name: '', icon: newType === 'income' ? 'cash' : 'tag', color: 'blue', type: newType || 'expense', budget: 0 };
   const used = editing ? db.txs.filter(t => t.categoryId === cat.id).length + db.recs.filter(r => r.categoryId === cat.id).length : 0;
   openSheet(`
-    ${sheetHead(editing ? 'Editar categoria' : 'Nova categoria')}
+    ${sheetHead(editing ? T('Editar categoria') : T('Nova categoria'))}
     ${typeSegHtml('cType')}
     <div style="display:flex;justify-content:center;margin:14px 0 12px"><span class="ico big-ico" id="cPrev"></span></div>
-    <input type="text" id="cName" value="${esc(draft.name)}" maxlength="30" placeholder="Nome da categoria" style="text-align:center">
+    <input type="text" id="cName" value="${esc(editing ? shown : draft.name)}" maxlength="30" placeholder="${T('Nome da categoria')}" style="text-align:center">
     <div class="color-grid sec" id="cColors">
       ${COLORS.map(c => `<button data-color="${c}" style="background:${colorVar(c)}" aria-label="${c}"></button>`).join('')}</div>
     <div class="icon-grid sec" id="cIcons">${PICK_ICONS.map(k => `<button data-icon="${k}" aria-label="${k}">${svgIcon(k)}</button>`).join('')}</div>
-    <button class="btn primary block save-btn" id="cSave">Salvar</button>
-    ${editing ? `<button class="btn danger block sub-btns" id="cDel">Excluir</button>` : ''}
+    <button class="btn primary block save-btn" id="cSave">${T('Salvar')}</button>
+    ${editing ? `<button class="btn danger block sub-btns" id="cDel">${T('Excluir')}</button>` : ''}
   `, (sheet, close) => {
     const paint = () => {
       const p = $('#cPrev', sheet);
@@ -2364,7 +2835,7 @@ function openCatSheet(cat, newType) {
     };
     paint();
     $$('#cType button', sheet).forEach(b => b.onclick = () => {
-      if (editing && used && b.dataset.type !== cat.type) { toast('Categoria em uso: não dá para trocar o tipo'); return; }
+      if (editing && used && b.dataset.type !== cat.type) { toast(T('Categoria em uso: não dá para trocar o tipo')); return; }
       draft.type = b.dataset.type; paint();
     });
     $$('#cColors button', sheet).forEach(b => b.onclick = () => { draft.color = b.dataset.color; paint(); });
@@ -2372,23 +2843,24 @@ function openCatSheet(cat, newType) {
     $('#cName', sheet).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
     $('#cSave', sheet).onclick = () => {
       draft.name = $('#cName', sheet).value.trim();
-      if (!draft.name) { toast('Dê um nome à categoria'); $('#cName', sheet).focus(); return; }
+      if (editing && draft.name === shown) draft.name = cat.name;
+      if (!draft.name) { toast(T('Dê um nome à categoria')); $('#cName', sheet).focus(); return; }
       if (editing) Object.assign(cat, draft);
       else db.cats.push({ ...draft, id: uid() });
-      save(); close(); render(); toast('Categoria salva');
+      save(); close(); render(); toast(T('Categoria salva'));
     };
     const del = $('#cDel', sheet);
     if (del) del.onclick = async () => {
       const others = db.cats.filter(c => c.type === cat.type && c.id !== cat.id);
-      if (used && !others.length) { toast('Crie outra categoria antes de excluir esta'); return; }
+      if (used && !others.length) { toast(T('Crie outra categoria antes de excluir esta')); return; }
       const target = others.find(c => /outr/i.test(c.name)) || others[0];
-      const msg = used ? `${used} lançamento(s) vão para "${target.name}".` : '';
-      if (!await confirmSheet(`Excluir "${cat.name}"?`, msg, 'Excluir', true)) return;
+      const msg = used ? T('{n} lançamento(s) vão para "{c}".', { n: used, c: cn(target) }) : '';
+      if (!await confirmSheet(T('Excluir "{c}"?', { c: cn(cat) }), msg, T('Excluir'), true)) return;
       if (used) [...db.txs, ...db.recs].forEach(t => { if (t.categoryId === cat.id) t.categoryId = target.id; });
       db.cats = db.cats.filter(c => c.id !== cat.id);
       for (const k in db.settings.lastCat) if (db.settings.lastCat[k] === cat.id) delete db.settings.lastCat[k];
       if (ui.fCat === cat.id) ui.fCat = '';
-      save(); close(); render(); toast('Categoria excluída');
+      save(); close(); render(); toast(T('Categoria excluída'));
     };
   });
 }
@@ -2411,20 +2883,20 @@ function openCatToggleSheet(startType) {
     ];
   }
   openSheet(`
-    ${sheetHead('Categorias')}
+    ${sheetHead(T('Categorias'))}
     ${typeSegHtml('tType')}
     <div class="cat-grid preset-grid in-scroll tog-grid" id="tGrid"></div>
     <button class="link-btn all-btn" id="tAll"></button>
-    <button class="btn primary block save-btn" id="tSave">Salvar</button>
+    <button class="btn primary block save-btn" id="tSave">${T('Salvar')}</button>
   `, (sheet, close) => {
     const paint = () => {
       const list = items[type];
       $$('#tType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
-      $('#tGrid', sheet).innerHTML = list.map(it => `<button class="cat-btn ${it.on ? 'on' : 'off'}" data-k="${esc(it.key)}" style="--cc:${colorVar(it.color)}">${catIco(it)}<span class="nm">${esc(it.name)}</span></button>`).join('');
+      $('#tGrid', sheet).innerHTML = list.map(it => `<button class="cat-btn ${it.on ? 'on' : 'off'}" data-k="${esc(it.key)}" style="--cc:${colorVar(it.color)}">${catIco(it)}<span class="nm">${esc(cn(it))}</span></button>`).join('');
       $$('#tGrid [data-k]', sheet).forEach(b => b.onclick = () => { const it = list.find(x => x.key === b.dataset.k); it.on = !it.on; paint(); });
       const all = list.every(it => it.on);
       const ab = $('#tAll', sheet);
-      ab.textContent = all ? 'Desativar todas' : 'Ativar todas';
+      ab.textContent = all ? T('Desativar todas') : T('Ativar todas');
       ab.onclick = () => { list.forEach(it => { it.on = !all; }); paint(); };
     };
     paint();
@@ -2433,7 +2905,7 @@ function openCatToggleSheet(startType) {
       for (const t of ['expense', 'income']) {
         if (!items[t].some(it => it.on)) {
           if (type !== t) { type = t; paint(); }
-          toast(`Deixe ao menos uma categoria de ${t === 'expense' ? 'gasto' : 'receita'} ativa`); return;
+          toast(T(t === 'expense' ? 'Deixe ao menos uma categoria de gasto ativa' : 'Deixe ao menos uma categoria de receita ativa')); return;
         }
       }
       for (const t of ['expense', 'income']) items[t].forEach(it => {
@@ -2441,7 +2913,7 @@ function openCatToggleSheet(startType) {
         else if (it.on) db.cats.push({ id: uid(), name: it.name, icon: it.icon, color: it.color, type: t, budget: 0 });
       });
       for (const k in db.settings.lastCat) { const c = catById(db.settings.lastCat[k]); if (!c || c.off) delete db.settings.lastCat[k]; }
-      save(); close(); render(); toast('Categorias salvas');
+      save(); close(); render(); toast(T('Categorias salvas'));
     };
   });
 }
@@ -2450,21 +2922,21 @@ function openCatToggleSheet(startType) {
 function openInsSheet() {
   const sel = insOn();
   openSheet(`
-    ${sheetHead('Insights')}
+    ${sheetHead(T('Insights'))}
     <div class="ins-pick" id="iList"></div>
-    <button class="btn primary block save-btn" id="iSave">Salvar</button>
+    <button class="btn primary block save-btn" id="iSave">${T('Salvar')}</button>
   `, (sheet, close) => {
     const paint = () => {
       $('#iList', sheet).innerHTML = INS_TYPES.map(([k, name, icon]) => `<button class="row ins-opt ${sel.has(k) ? 'on' : ''}" data-k="${k}" role="checkbox" aria-checked="${sel.has(k)}">
         <span class="ico" style="background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--accent)">${svgIcon(icon)}</span>
-        <span class="mid">${name}</span><span class="ck">${svgIcon('check')}</span></button>`).join('');
+        <span class="mid">${T(name)}</span><span class="ck">${svgIcon('check')}</span></button>`).join('');
       $$('#iList [data-k]', sheet).forEach(b => b.onclick = () => { const k = b.dataset.k; if (sel.has(k)) sel.delete(k); else sel.add(k); paint(); });
     };
     paint();
     $('#iSave', sheet).onclick = () => {
-      if (!sel.size) { toast('Escolha ao menos um insight'); return; }
+      if (!sel.size) { toast(T('Escolha ao menos um insight')); return; }
       db.settings.ins = INS_TYPES.map(t => t[0]).filter(k => sel.has(k));
-      save(); close(); render(); toast('Insights salvos');
+      save(); close(); render(); toast(T('Insights salvos'));
     };
   });
 }
@@ -2487,15 +2959,15 @@ function goalMonthsLeft(g) {
 }
 function goalSub(g, saved) {
   const left = g.target - saved;
-  if (left <= 0) return 'Concluída';
+  if (left <= 0) return T('Concluída');
   const [dy, dm] = (g.due || '-').split('-').map(Number);
-  const due = g.due ? `até ${MONTHS_SHORT[dm - 1]}/${dy}` : '';
-  return [`Faltam ${money(left)}`, due].filter(Boolean).join(' · ');
+  const due = g.due ? T('até {m}/{y}', { m: MONTHS_SHORT[dm - 1], y: dy }) : '';
+  return [T('Faltam {v}', { v: money(left) }), due].filter(Boolean).join(' · ');
 }
 function goalRow(g) {
   const saved = goalSaved(g), pct = g.target ? Math.max(0, saved / g.target) : 0, done = saved >= g.target;
   return `<button class="goal" data-goal="${g.id}">
-    <div class="goal-top"><span class="n">${esc(g.name)}</span><span class="num v">${money(saved)} <span class="muted">de ${money(g.target)}</span></span></div>
+    <div class="goal-top"><span class="n">${esc(g.name)}</span><span class="num v">${money(saved)} <span class="muted">${T('de {v}', { v: money(g.target) })}</span></span></div>
     <div class="bud-track"><div class="bud-fill" style="width:${Math.min(100, pct * 100).toFixed(1)}%;background:${done ? 'var(--in)' : 'var(--accent)'}"></div></div>
     <div class="small muted goal-sub"><span>${goalSub(g, saved)}</span><span class="num">${Math.floor(pct * 100)}%</span></div>
   </button>`;
@@ -2509,24 +2981,24 @@ function openGoalSheet(g) {
   const pct = g.target ? Math.min(100, Math.max(0, saved / g.target * 100)) : 0;
   const deps = db.txs.filter(t => t.goalId === g.id && !t.pending).sort((a, b) => b.date.localeCompare(a.date));
   openSheet(`
-    ${sheetHead(esc(g.name), `<button class="hb" id="gEdit" aria-label="Editar meta">${svgIcon('pencil')}</button>`)}
-    <div class="big-num num">${money(saved)} <span class="muted">de ${money(g.target)}</span></div>
+    ${sheetHead(esc(g.name), `<button class="hb" id="gEdit" aria-label="${T('Editar meta')}">${svgIcon('pencil')}</button>`)}
+    <div class="big-num num">${money(saved)} <span class="muted">${T('de {v}', { v: money(g.target) })}</span></div>
     <div class="bud-track" style="margin:10px 0 6px"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${left ? 'var(--accent)' : 'var(--in)'}"></div></div>
-    <p class="small muted" style="margin:0 0 14px">${left ? goalSub(g, saved) + (perMonth ? ` · <span class="num">${money(perMonth)}</span>/mês` : g.due && ml <= 0 ? ' · prazo passou' : '') : 'Meta concluída'}</p>
-    <div class="amount-box"><span>R$</span><input id="gAmt" inputmode="numeric" placeholder="0,00" aria-label="Valor a guardar"></div>
-    <button class="btn primary block save-btn" id="gSaveAmt">Guardar</button>
-    ${deps.length ? `<div class="goal-deps"><h4>Guardado</h4>${deps.slice(0, 6).map(t => `<div class="goal-dep"><span>${dayLabel(t.date)}</span><span class="num">${t.type === 'income' ? '−' : ''}${money(t.amount)}</span></div>`).join('')}${deps.length > 6 ? `<div class="small muted" style="margin-top:6px">e mais ${deps.length - 6} em Lançamentos</div>` : ''}</div>` : ''}
-    <button class="btn danger block sub-btns" id="gDel">Excluir</button>
+    <p class="small muted" style="margin:0 0 14px">${left ? goalSub(g, saved) + (perMonth ? ` · <span class="num">${money(perMonth)}</span>${T('/mês')}` : g.due && ml <= 0 ? T(' · prazo passou') : '') : T('Meta concluída')}</p>
+    <div class="amount-box"><span>R$</span><input id="gAmt" inputmode="numeric" placeholder="${zero()}" aria-label="${T('Valor a guardar')}"></div>
+    <button class="btn primary block save-btn" id="gSaveAmt">${T('Guardar')}</button>
+    ${deps.length ? `<div class="goal-deps"><h4>${T('Guardado')}</h4>${deps.slice(0, 6).map(t => `<div class="goal-dep"><span>${dayLabel(t.date)}</span><span class="num">${t.type === 'income' ? '−' : ''}${money(t.amount)}</span></div>`).join('')}${deps.length > 6 ? `<div class="small muted" style="margin-top:6px">${T('e mais {n} em Lançamentos', { n: deps.length - 6 })}</div>` : ''}</div>` : ''}
+    <button class="btn danger block sub-btns" id="gDel">${T('Excluir')}</button>
   `, (sheet, close) => {
     const inp = $('#gAmt', sheet);
     amountField(inp);
     const doSave = () => {
       const cents = parseAmount(inp.value);
-      if (!cents) { toast('Digite o valor'); inp.focus(); return; }
+      if (!cents) { toast(T('Digite o valor')); inp.focus(); return; }
       const c = goalsCat();
       db.txs.push({ id: uid(), type: 'expense', amount: cents, categoryId: c.id, date: todayStr(), note: g.name, goalId: g.id, createdAt: Date.now() });
       save(); close(); render();
-      toast(goalSaved(g) >= g.target && saved < g.target ? 'Meta concluída' : `${money(cents)} guardado`);
+      toast(goalSaved(g) >= g.target && saved < g.target ? T('Meta concluída') : T('{v} guardado', { v: money(cents) }));
     };
     $('#gSaveAmt', sheet).onclick = doSave;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); });
@@ -2536,7 +3008,7 @@ function openGoalSheet(g) {
       db.goals.splice(idx, 1);
       for (const t of linked) delete t.goalId;
       save(); close(); render();
-      toast('Meta excluída', 'Desfazer', () => { db.goals.splice(idx, 0, g); for (const t of linked) t.goalId = g.id; save(); render(); });
+      toast(T('Meta excluída'), T('Desfazer'), () => { db.goals.splice(idx, 0, g); for (const t of linked) t.goalId = g.id; save(); render(); });
     };
   });
 }
@@ -2545,26 +3017,26 @@ function openGoalSheet(g) {
 function openGoalEdit(g) {
   const editing = !!g;
   openSheet(`
-    ${sheetHead(editing ? 'Editar meta' : 'Nova meta')}
-    <div class="amount-box"><span>R$</span><input id="geAmt" inputmode="numeric" placeholder="0,00" value="${g ? centsToInput(g.target) : ''}" aria-label="Valor da meta"></div>
-    <input type="text" id="geName" class="note-in" value="${esc(g ? g.name : '')}" maxlength="30" placeholder="Nome da meta (ex.: Viagem)">
-    <label class="opt-row date-row">${svgIcon('calendar')}<span>Prazo</span><span class="v" id="geDueV"></span>${CHEV}<input type="month" id="geDue" value="${g ? g.due || '' : ''}" min="${todayStr().slice(0, 7)}" aria-label="Prazo"></label>
-    <button class="btn primary block save-btn" id="geSave">Salvar</button>
+    ${sheetHead(editing ? T('Editar meta') : T('Nova meta'))}
+    <div class="amount-box"><span>R$</span><input id="geAmt" inputmode="numeric" placeholder="${zero()}" value="${g ? centsToInput(g.target) : ''}" aria-label="${T('Valor da meta')}"></div>
+    <input type="text" id="geName" class="note-in" value="${esc(g ? g.name : '')}" maxlength="30" placeholder="${T('Nome da meta (ex.: Viagem)')}">
+    <label class="opt-row date-row">${svgIcon('calendar')}<span>${T('Prazo')}</span><span class="v" id="geDueV"></span>${CHEV}<input type="month" id="geDue" value="${g ? g.due || '' : ''}" min="${todayStr().slice(0, 7)}" aria-label="${T('Prazo')}"></label>
+    <button class="btn primary block save-btn" id="geSave">${T('Salvar')}</button>
   `, (sheet, close) => {
     amountField($('#geAmt', sheet));
     if (!editing) setTimeout(() => $('#geAmt', sheet).focus(), 260);
     const due = $('#geDue', sheet);
-    const paintDue = () => { const [y, m] = (due.value || '-').split('-').map(Number); $('#geDueV', sheet).textContent = due.value ? `${cap(MONTHS[m - 1])} ${y}` : 'Sem prazo'; };
+    const paintDue = () => { const [y, m] = (due.value || '-').split('-').map(Number); $('#geDueV', sheet).textContent = due.value ? `${cap(MONTHS[m - 1])} ${y}` : T('Sem prazo'); };
     due.addEventListener('change', paintDue); due.addEventListener('input', paintDue); paintDue();
     $('#geSave', sheet).onclick = () => {
       const name = $('#geName', sheet).value.trim(), target = parseAmount($('#geAmt', sheet).value), due = $('#geDue', sheet).value;
-      if (!name) { toast('Dê um nome à meta'); $('#geName', sheet).focus(); return; }
-      if (!target) { toast('Digite o valor da meta'); $('#geAmt', sheet).focus(); return; }
+      if (!name) { toast(T('Dê um nome à meta')); $('#geName', sheet).focus(); return; }
+      if (!target) { toast(T('Digite o valor da meta')); $('#geAmt', sheet).focus(); return; }
       if (editing) {
         Object.assign(g, { name, target, due });
         for (const t of db.txs) if (t.goalId === g.id) t.note = name;
       } else db.goals.push({ id: uid(), name, target, due, createdAt: Date.now() });
-      save(); close(); render(); toast('Meta salva');
+      save(); close(); render(); toast(T('Meta salva'));
     };
   });
 }
@@ -2600,11 +3072,11 @@ async function anticipateGroup(tx) {
   if (!card || !fut.length) return false;
   const tot = fut.reduce((a, t) => a + t.amount, 0), today = todayStr();
   const ym = billOf(card, today), [y, m] = ym.split('-').map(Number);
-  if (!await confirmSheet(`Antecipar ${fut.length === 1 ? 'a parcela' : fut.length + ' parcelas'}?`, `${money(tot)} entram neste mês e na fatura de ${MONTHS[m - 1]}.`, 'Antecipar')) return false;
+  if (!await confirmSheet(Tn(fut.length, 'Antecipar a parcela?', 'Antecipar {n} parcelas?'), T('{v} entram neste mês e na fatura de {m}.', { v: money(tot), m: MONTHS[m - 1] }), T('Antecipar'))) return false;
   const before = fut.map(t => ({ ...t }));
   for (const t of fut) Object.assign(t, cardFields(card, t.buy || t.date, t.inst[0] - 1, today));
   save(); render();
-  toast(fut.length === 1 ? 'Parcela antecipada' : `${fut.length} parcelas antecipadas`, 'Desfazer', () => {
+  toast(Tn(fut.length, 'Parcela antecipada', '{n} parcelas antecipadas'), T('Desfazer'), () => {
     for (const b of before) { const t = db.txs.find(x => x.id === b.id); if (t) { for (const k of Object.keys(t)) delete t[k]; Object.assign(t, b); } }
     save(); render();
   });
@@ -2615,11 +3087,11 @@ function askDeleteGroup(tx) {
   const all = grpTxs(tx.grp), fut = all.filter(isFut), past = all.length - fut.length;
   if (!fut.length || !past) return deleteGroup(tx);
   openSheet(`
-    ${sheetHead('Excluir compra?')}
-    <p class="muted msg">${past === 1 ? '1 parcela já passou' : past + ' parcelas já passaram'} e ${fut.length === 1 ? '1 é futura' : fut.length + ' são futuras'}.</p>
-    <button class="btn primary block save-btn crit" id="dFut">Só ${fut.length === 1 ? 'a futura' : 'as ' + fut.length + ' futuras'}</button>
-    <button class="btn danger block" id="dAll" style="margin-top:8px">Compra inteira</button>
-    <button class="link-btn" data-close>Cancelar</button>`, (sheet, close) => {
+    ${sheetHead(T('Excluir compra?'))}
+    <p class="muted msg">${Tn(past, '1 parcela já passou', '{n} parcelas já passaram')}${T(' e ')}${Tn(fut.length, '1 é futura', '{n} são futuras')}.</p>
+    <button class="btn primary block save-btn crit" id="dFut">${Tn(fut.length, 'Só a futura', 'Só as {n} futuras')}</button>
+    <button class="btn danger block" id="dAll" style="margin-top:8px">${T('Compra inteira')}</button>
+    <button class="link-btn" data-close>${T('Cancelar')}</button>`, (sheet, close) => {
     $('#dFut', sheet).onclick = () => { close(); deleteFuture(tx); };
     $('#dAll', sheet).onclick = () => { close(); deleteGroup(tx); };
   });
@@ -2634,7 +3106,7 @@ function deleteFuture(tx) {
     else t.inst = [t.inst[0], left.length];
   }
   save(); render();
-  toast(fut.length === 1 ? 'Parcela futura excluída' : `${fut.length} parcelas futuras excluídas`, 'Desfazer', () => { db.txs = before; save(); render(); });
+  toast(Tn(fut.length, 'Parcela futura excluída', '{n} parcelas futuras excluídas'), T('Desfazer'), () => { db.txs = before; save(); render(); });
 }
 const billPaid = (card, ym) => (card.paid || []).includes(ym);
 const billTxs = (card, ym) => db.txs.filter(t => t.cardId === card.id && t.bill === ym && !t.pending);
@@ -2649,7 +3121,7 @@ const BILL_STATE = { open: 'Aberta', closed: 'Fechada', late: 'Vencida', paid: '
 // Limite usado: tudo que está em faturas ainda não pagas (inclui parcelas futuras)
 const cardUsed = card => db.txs.reduce((a, t) => a + (t.cardId === card.id && !t.pending && !billPaid(card, t.bill) ? (t.type === 'income' ? -t.amount : t.amount) : 0), 0);
 const cardIco = c => `<span class="ico" style="${icoStyle(c.color)}">${svgIcon('card')}</span>`;
-const shortDay = ds => { const [, m, d] = ds.split('-').map(Number); return `${d} ${MONTHS_SHORT[m - 1]}`; };
+const shortDay = ds => { const [, m, d] = ds.split('-').map(Number); return LANG === 'en' ? `${MONTHS_SHORT[m - 1]} ${d}` : `${d} ${MONTHS_SHORT[m - 1]}`; };
 // Fatura que pede atenção: fechada ou vencida e não paga; senão a aberta
 function cardFocusBill(card) {
   const cur = curBill(card);
@@ -2667,14 +3139,14 @@ function cardRow(c) {
   const free = c.limit - used, pct = c.limit ? Math.min(100, Math.max(0, used / c.limit * 100)) : 0;
   const tone = tot > 0 && st === 'late' ? 'var(--crit)' : tot > 0 && st === 'closed' ? 'var(--warn)' : '';
   const mon = MONTHS_SHORT[+ym.slice(5) - 1];
-  const bill = tot > 0 || st === 'paid' ? `Fatura ${money(tot)} · ${st === 'paid' ? 'paga' : st === 'open' ? 'aberta' : st === 'closed' ? 'vence ' + shortDay(billDue(c, ym)) : 'vencida'}` : 'Sem fatura neste mês';
+  const bill = tot > 0 || st === 'paid' ? T('Fatura {v}', { v: money(tot) }) + ' · ' + (st === 'paid' ? T('paga') : st === 'open' ? T('aberta') : st === 'closed' ? T('vence {d}', { d: shortDay(billDue(c, ym)) }) : T('vencida')) : T('Sem fatura neste mês');
   const now = ym === todayStr().slice(0, 7);
   return `<button class="bud ccard" data-card="${c.id}">
     <div class="bud-top">${cardIco(c)}
       <span class="mid"><div class="n">${esc(c.name)}</div><div class="s"${tone ? ` style="color:${tone}"` : ''}><span class="num">${bill}</span></div></span>
-      <span class="ccv"><span class="num v">${money(spent)}</span><span class="small muted">gasto em ${mon}</span></span></div>
+      <span class="ccv"><span class="num v">${money(spent)}</span><span class="small muted">${T('gasto em {m}', { m: mon })}</span></span></div>
     ${c.limit && now ? `<div class="bud-track"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${free < 0 ? 'var(--crit)' : colorVar(c.color)}"></div></div>
-    <div class="small muted goal-sub"><span class="num">${free < 0 ? `${money(-free)} acima do limite` : `${money(free)} livre`}</span><span class="num">de ${money(c.limit)}</span></div>` : ''}
+    <div class="small muted goal-sub"><span class="num">${free < 0 ? T('{v} acima do limite', { v: money(-free) }) : T('{v} livre', { v: money(free) })}</span><span class="num">${T('de {v}', { v: money(c.limit) })}</span></div>` : ''}
   </button>`;
 }
 // Descrição curta da compra na fatura e na lista
@@ -2688,21 +3160,21 @@ function openCardSheet(card, startYm) {
     const st = billState(card, ym), its = billTxs(card, ym).sort((a, b) => a.date.localeCompare(b.date)), tot = billTotal(card, ym);
     const used = cardUsed(card), free = card.limit - used;
     $('#bBody', sheet).innerHTML = `
-      <div class="stepper" style="margin-top:0"><button class="hb" id="bPrev" aria-label="Fatura anterior">${svgIcon('left')}</button><b>Fatura de ${MONTHS[+ym.slice(5) - 1]}${ym.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + ym.slice(0, 4) : ''}</b><button class="hb" id="bNext" aria-label="Próxima fatura">${svgIcon('right')}</button></div>
+      <div class="stepper" style="margin-top:0"><button class="hb" id="bPrev" aria-label="${T('Fatura anterior')}">${svgIcon('left')}</button><b>${T('Fatura de {m}', { m: MONTHS[+ym.slice(5) - 1] })}${ym.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + ym.slice(0, 4) : ''}</b><button class="hb" id="bNext" aria-label="${T('Próxima fatura')}">${svgIcon('right')}</button></div>
       <div class="bill-tot num">${money(tot)}</div>
-      <p class="small muted bill-st"><span class="tag-st st-${st}">${BILL_STATE[st]}</span> fecha ${shortDay(billClose(card, ym))} · vence ${shortDay(billDue(card, ym))}</p>
-      ${card.limit ? `<p class="small muted" style="text-align:center;margin:0 0 4px"><span class="num">${free < 0 ? `${money(-free)} acima do limite` : `${money(free)} livre de ${money(card.limit)}`}</span></p>` : ''}
-      ${its.length ? `<div class="goal-deps"><h4>Compras</h4>${its.map(t => { const c = catById(t.categoryId) || fallbackCat; return `<button class="bill-it" data-btx="${t.id}"><span class="mid"><span class="t1">${esc(t.note || c.name)}${t.inst ? `<span class="muted">${instTag(t)}</span>` : ''}</span><span class="small muted">${shortDay(t.buy || t.date)} · ${esc(c.name)}</span></span><span class="num">${t.type === 'income' ? '+' : ''}${money(t.amount)}</span></button>`; }).join('')}</div>`
-        : `<p class="small muted" style="text-align:center;margin:18px 0 0">Nenhuma compra nesta fatura</p>`}`;
+      <p class="small muted bill-st"><span class="tag-st st-${st}">${T(BILL_STATE[st])}</span> ${T('fecha {a} · vence {b}', { a: shortDay(billClose(card, ym)), b: shortDay(billDue(card, ym)) })}</p>
+      ${card.limit ? `<p class="small muted" style="text-align:center;margin:0 0 4px"><span class="num">${free < 0 ? T('{v} acima do limite', { v: money(-free) }) : T('{v} livre de {l}', { v: money(free), l: money(card.limit) })}</span></p>` : ''}
+      ${its.length ? `<div class="goal-deps"><h4>${T('Compras')}</h4>${its.map(t => { const c = catById(t.categoryId) || fallbackCat; return `<button class="bill-it" data-btx="${t.id}"><span class="mid"><span class="t1">${esc(t.note || cn(c))}${t.inst ? `<span class="muted">${instTag(t)}</span>` : ''}</span><span class="small muted">${shortDay(t.buy || t.date)} · ${esc(cn(c))}</span></span><span class="num">${t.type === 'income' ? '+' : ''}${money(t.amount)}</span></button>`; }).join('')}</div>`
+        : `<p class="small muted" style="text-align:center;margin:18px 0 0">${T('Nenhuma compra nesta fatura')}</p>`}`;
     $('#bPrev', sheet).onclick = () => { ym = shiftMonth(ym, -1); draw(sheet); };
     $('#bNext', sheet).onclick = () => { ym = shiftMonth(ym, 1); draw(sheet); };
     const pay = $('#bPay', sheet);
     pay.hidden = !tot && st !== 'paid';
-    pay.textContent = st === 'paid' ? 'Desmarcar paga' : 'Marcar como paga';
+    pay.textContent = st === 'paid' ? T('Desmarcar paga') : T('Marcar como paga');
     pay.className = 'btn block save-btn ' + (st === 'paid' ? '' : 'primary');
   };
   openSheet(`
-    ${sheetHead(esc(card.name), `<button class="hb" id="ccEdit" aria-label="Editar cartão">${svgIcon('pencil')}</button>`)}
+    ${sheetHead(esc(card.name), `<button class="hb" id="ccEdit" aria-label="${T('Editar cartão')}">${svgIcon('pencil')}</button>`)}
     <div id="bBody"></div>
     <button class="btn primary block save-btn" id="bPay"></button>`, (sheet, close) => {
     draw(sheet);
@@ -2715,28 +3187,28 @@ function openCardSheet(card, startYm) {
       const was = billPaid(card, ym), m = ym;
       card.paid = was ? card.paid.filter(x => x !== m) : [...card.paid, m];
       save(); render(); draw(sheet);
-      toast(was ? 'Fatura em aberto' : 'Fatura paga', 'Desfazer', () => { card.paid = was ? [...card.paid, m] : card.paid.filter(x => x !== m); save(); render(); });
+      toast(was ? T('Fatura em aberto') : T('Fatura paga'), T('Desfazer'), () => { card.paid = was ? [...card.paid, m] : card.paid.filter(x => x !== m); save(); render(); });
     };
     $('#ccEdit', sheet).onclick = () => { close(); setTimeout(() => openCardEdit(card), 200); };
   });
 }
 
 // Cadastrar / editar cartão: só nome, cor, limite e os dias de fechamento e vencimento
-const daySelect = (id, v) => `<select id="${id}" aria-label="Dia">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === v ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>`;
+const daySelect = (id, v) => `<select id="${id}" aria-label="${T('Dia')}">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === v ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>`;
 function openCardEdit(card) {
   const editing = !!card;
   const draft = card ? { ...card } : { name: '', color: 'violet', limit: 0, close: 1, due: 8 };
   openSheet(`
-    ${sheetHead(editing ? 'Editar cartão' : 'Novo cartão')}
+    ${sheetHead(editing ? T('Editar cartão') : T('Novo cartão'))}
     <div style="display:flex;justify-content:center;margin:2px 0 12px"><span class="ico big-ico" id="ccPrev">${svgIcon('card')}</span></div>
-    <input type="text" id="ccName" value="${esc(draft.name)}" maxlength="24" placeholder="Nome (ex.: Nubank)" style="text-align:center">
+    <input type="text" id="ccName" value="${esc(draft.name)}" maxlength="24" placeholder="${T('Nome (ex.: Nubank)')}" style="text-align:center">
     <div class="color-grid sec" id="ccColors">${COLORS.map(c => `<button data-color="${c}" style="background:${colorVar(c)}" aria-label="${c}"></button>`).join('')}</div>
-    <div class="amount-box"><span>R$</span><input id="ccLimit" inputmode="numeric" placeholder="0,00" value="${draft.limit ? centsToInput(draft.limit) : ''}" aria-label="Limite"></div>
-    <p class="muted small hint">Limite</p>
-    <label class="opt-row date-row">${svgIcon('calendar')}<span>Fecha dia</span><span class="v" id="ccCloseV"></span>${CHEV}${daySelect('ccClose', draft.close)}</label>
-    <label class="opt-row date-row">${svgIcon('calendar')}<span>Vence dia</span><span class="v" id="ccDueV"></span>${CHEV}${daySelect('ccDue', draft.due)}</label>
-    <button class="btn primary block save-btn" id="ccSave">Salvar</button>
-    ${editing ? `<button class="btn danger block sub-btns" id="ccDel">Excluir</button>` : ''}
+    <div class="amount-box"><span>R$</span><input id="ccLimit" inputmode="numeric" placeholder="${zero()}" value="${draft.limit ? centsToInput(draft.limit) : ''}" aria-label="${T('Limite')}"></div>
+    <p class="muted small hint">${T('Limite')}</p>
+    <label class="opt-row date-row">${svgIcon('calendar')}<span>${T('Fecha dia')}</span><span class="v" id="ccCloseV"></span>${CHEV}${daySelect('ccClose', draft.close)}</label>
+    <label class="opt-row date-row">${svgIcon('calendar')}<span>${T('Vence dia')}</span><span class="v" id="ccDueV"></span>${CHEV}${daySelect('ccDue', draft.due)}</label>
+    <button class="btn primary block save-btn" id="ccSave">${T('Salvar')}</button>
+    ${editing ? `<button class="btn danger block sub-btns" id="ccDel">${T('Excluir')}</button>` : ''}
   `, (sheet, close) => {
     const lim = $('#ccLimit', sheet);
     amountField(lim);
@@ -2754,25 +3226,25 @@ function openCardEdit(card) {
     if (!editing) setTimeout(() => $('#ccName', sheet).focus(), 260);
     $('#ccSave', sheet).onclick = () => {
       const name = $('#ccName', sheet).value.trim();
-      if (!name) { toast('Dê um nome ao cartão'); $('#ccName', sheet).focus(); return; }
+      if (!name) { toast(T('Dê um nome ao cartão')); $('#ccName', sheet).focus(); return; }
       const close_ = +$('#ccClose', sheet).value, due = +$('#ccDue', sheet).value;
-      if (close_ === due) { toast('Fechamento e vencimento no mesmo dia'); return; }
+      if (close_ === due) { toast(T('Fechamento e vencimento no mesmo dia')); return; }
       Object.assign(draft, { name, limit: parseAmount(lim.value), close: close_, due });
       if (editing) {
         const moved = card.close !== close_ || card.due !== due;
         Object.assign(card, draft);
         if (moved) cardRefresh(card);
       } else db.cards.push({ ...draft, id: uid(), paid: [], createdAt: Date.now() });
-      save(); close(); render(); toast('Cartão salvo');
+      save(); close(); render(); toast(T('Cartão salvo'));
     };
     const del = $('#ccDel', sheet);
     if (del) del.onclick = async () => {
       const n = db.txs.filter(t => t.cardId === card.id).length;
-      if (!await confirmSheet(`Excluir "${card.name}"?`, n ? 'As compras continuam nos lançamentos.' : '', 'Excluir', true)) return;
+      if (!await confirmSheet(T('Excluir "{c}"?', { c: card.name }), n ? T('As compras continuam nos lançamentos.') : '', T('Excluir'), true)) return;
       const idx = db.cards.indexOf(card);
       db.cards.splice(idx, 1);
       save(); close(); render();
-      toast('Cartão excluído', 'Desfazer', () => { db.cards.splice(idx, 0, card); save(); render(); });
+      toast(T('Cartão excluído'), T('Desfazer'), () => { db.cards.splice(idx, 0, card); save(); render(); });
     };
   });
 }
@@ -2781,18 +3253,22 @@ function openCardEdit(card) {
 // Campo de CSV: aspas quando tem separador, aspas ou quebra de linha
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const csvCell = v => { const t = String(v ?? ''); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-// Separador ";" e vírgula decimal: o Excel em português abre direto em colunas; o Google Sheets detecta sozinho
+// Português: separador ";" e vírgula decimal (o Excel em português abre direto em colunas). Inglês: "," e ponto decimal.
+// O Google Sheets detecta sozinho nos dois casos.
 function buildCsv(txs) {
-  const head = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Cartão'];
+  const en = LANG === 'en', sep = en ? ',' : ';';
+  const head = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Cartão'].map(h => T(h));
+  const cell = v => { const t = String(v ?? ''); return t.includes(sep) || /["\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const lines = txs.map(t => {
     const c = catById(t.categoryId) || fallbackCat;
     const [y, m, d] = t.date.split('-');
-    const v = (t.type === 'income' ? '' : '-') + (t.amount / 100).toFixed(2).replace('.', ',');
+    const n = (t.amount / 100).toFixed(2);
+    const v = (t.type === 'income' ? '' : '-') + (en ? n : n.replace('.', ','));
     const card = t.cardId && cardById(t.cardId);
     const desc = (t.note || '') + (t.inst ? `${t.note ? ' ' : ''}(${t.inst[0]}/${t.inst[1]})` : '');
-    return [`${d}/${m}/${y}`, t.type === 'income' ? 'Receita' : 'Gasto', c.name, desc, v, card ? card.name : ''].map(csvCell).join(';');
+    return [en ? `${m}/${d}/${y}` : `${d}/${m}/${y}`, t.type === 'income' ? T('Receita') : T('Gasto'), cn(c), desc, v, card ? card.name : ''].map(cell).join(sep);
   });
-  return '﻿' + [head.join(';'), ...lines].join('\r\n') + '\r\n';
+  return '﻿' + [head.join(sep), ...lines].join('\r\n') + '\r\n';
 }
 function openCsvSheet() {
   let per = 'month', ym = ui.month, from = ui.month + '-01', to = todayStr();
@@ -2802,13 +3278,13 @@ function openCsvSheet() {
     const n = pick().length;
     $('#csvBody', sheet).innerHTML = `
       <div class="seg">
-        ${[['month', 'Mês'], ['range', 'Datas'], ['all', 'Tudo']].map(([k, l]) => `<button data-cper="${k}" class="${per === k ? 'on' : ''}">${l}</button>`).join('')}
+        ${[['month', 'Mês'], ['range', 'Datas'], ['all', 'Tudo']].map(([k, l]) => `<button data-cper="${k}" class="${per === k ? 'on' : ''}">${T(l)}</button>`).join('')}
       </div>
-      ${per === 'month' ? `<div class="stepper"><button class="hb" id="csvPrev" aria-label="Mês anterior">${svgIcon('left')}</button><b>${cap(monthLabel(ym))}</b><button class="hb" id="csvNext" aria-label="Próximo mês">${svgIcon('right')}</button></div>` : ''}
+      ${per === 'month' ? `<div class="stepper"><button class="hb" id="csvPrev" aria-label="${T('Mês anterior')}">${svgIcon('left')}</button><b>${cap(monthLabel(ym))}</b><button class="hb" id="csvNext" aria-label="${T('Próximo mês')}">${svgIcon('right')}</button></div>` : ''}
       ${per === 'range' ? `
-        <label class="opt-row date-row">${svgIcon('calendar')}<span>De</span><span class="v">${from ? dateLabel(from) : 'Início'}</span>${CHEV}<input type="date" id="csvFrom" value="${from}" aria-label="De"></label>
-        <label class="opt-row date-row">${svgIcon('calendar')}<span>Até</span><span class="v">${to ? dateLabel(to) : 'Hoje'}</span>${CHEV}<input type="date" id="csvTo" value="${to}" aria-label="Até"></label>` : ''}
-      <p class="small muted" style="margin:14px 0 0;text-align:center">${n ? (n === 1 ? '1 lançamento' : n + ' lançamentos') : 'Nenhum lançamento neste período'}</p>`;
+        <label class="opt-row date-row">${svgIcon('calendar')}<span>${T('De')}</span><span class="v">${from ? dateLabel(from) : T('Início')}</span>${CHEV}<input type="date" id="csvFrom" value="${from}" aria-label="${T('De')}"></label>
+        <label class="opt-row date-row">${svgIcon('calendar')}<span>${T('Até')}</span><span class="v">${to ? dateLabel(to) : T('Hoje')}</span>${CHEV}<input type="date" id="csvTo" value="${to}" aria-label="${T('Até')}"></label>` : ''}
+      <p class="small muted" style="margin:14px 0 0;text-align:center">${n ? Tn(n, '1 lançamento', '{n} lançamentos') : T('Nenhum lançamento neste período')}</p>`;
     $$('[data-cper]', sheet).forEach(b => b.onclick = () => { per = b.dataset.cper; draw(sheet); });
     const pv = $('#csvPrev', sheet), nx = $('#csvNext', sheet);
     if (pv) pv.onclick = () => { ym = shiftMonth(ym, -1); draw(sheet); };
@@ -2819,16 +3295,16 @@ function openCsvSheet() {
     $('#csvGo', sheet).disabled = !n;
   };
   openSheet(`
-    ${sheetHead('Exportar CSV')}
+    ${sheetHead(T('Exportar CSV'))}
     <div id="csvBody"></div>
-    <button class="btn primary block save-btn" id="csvGo">Exportar</button>`, (sheet, close) => {
+    <button class="btn primary block save-btn" id="csvGo">${T('Exportar')}</button>`, (sheet, close) => {
     draw(sheet);
     $('#csvGo', sheet).onclick = async () => {
       const list = pick();
       if (!list.length) return;
       const tag = per === 'month' ? ym : per === 'all' ? 'tudo' : `${from || 'inicio'}_a_${to || 'hoje'}`;
       const ok = await shareFile(buildCsv(list), `financias-${tag}.csv`, 'text/csv');
-      if (ok) { close(); toast('Planilha exportada'); }
+      if (ok) { close(); toast(T('Planilha exportada')); }
     };
   });
 }
@@ -2852,24 +3328,24 @@ async function exportBackup() {
   const payload = { app: 'financias', exportedAt: new Date().toISOString(), data: db };
   const name = `financas-backup-${todayStr()}.json`;
   if (!await shareFile(JSON.stringify(payload, null, 2), name, 'application/json')) return;
-  db.settings.lastBackup = Date.now(); save(); render(); toast('Backup salvo');
+  db.settings.lastBackup = Date.now(); save(); render(); toast(T('Backup salvo'));
 }
 
 async function importBackup(file) {
   let parsed;
-  try { parsed = JSON.parse(await file.text()); } catch (e) { toast('Arquivo inválido'); return; }
+  try { parsed = JSON.parse(await file.text()); } catch (e) { toast(T('Arquivo inválido')); return; }
   const d = parsed && parsed.data ? parsed.data : parsed;
   const ok = d && Array.isArray(d.cats) && Array.isArray(d.txs)
     && d.cats.every(c => c && c.id && typeof c.name === 'string')
     && d.txs.every(t => t && t.id && Number.isInteger(t.amount) && /^\d{4}-\d{2}-\d{2}$/.test(t.date));
-  if (!ok) { toast('Este arquivo não é um backup do app'); return; }
-  const when = parsed.exportedAt ? ' de ' + new Date(parsed.exportedAt).toLocaleDateString('pt-BR') : '';
-  if (!await confirmSheet('Restaurar backup?', `Backup${when} com ${d.txs.length} lançamento(s). Substitui os dados atuais.`, 'Restaurar')) return;
+  if (!ok) { toast(T('Este arquivo não é um backup do app')); return; }
+  const when = parsed.exportedAt ? T(' de {d}', { d: new Date(parsed.exportedAt).toLocaleDateString(LOC()) }) : '';
+  if (!await confirmSheet(T('Restaurar backup?'), T('Backup{w} com {n} lançamento(s). Substitui os dados atuais.', { w: when, n: d.txs.length }), T('Restaurar'))) return;
   d.settings = Object.assign({ theme: 'auto', lastBackup: null, lastCat: {} }, d.settings, { lastBackup: Date.now() });
   if (!Array.isArray(d.recs)) d.recs = [];
   if (!Array.isArray(d.goals)) d.goals = [];
   if (!Array.isArray(d.cards)) d.cards = [];
-  db = migrateIcons(d); runRecs(); save(); applyTheme(); render(); toast('Backup restaurado');
+  db = migrateIcons(d); runRecs(); save(); applyLang(); applyTheme(); render(); toast(T('Backup restaurado'));
 }
 
 /* ---------- Toast ---------- */
@@ -2911,10 +3387,10 @@ function openTour() {
   el.className = 'tour';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.setAttribute('aria-label', 'Tutorial');
+  el.setAttribute('aria-label', T('Tutorial'));
   el.innerHTML = `<div class="tour-hole none"></div>
     <div class="tour-tip hide" aria-live="polite"><span class="arr"></span><h3></h3><p></p>
-      <div class="tf"><span class="tn"></span><button class="skip">Pular</button><button class="btn primary next"></button></div></div>`;
+      <div class="tf"><span class="tn"></span><button class="skip">${T('Pular')}</button><button class="btn primary next"></button></div></div>`;
   document.body.appendChild(el);
   const hole = $('.tour-hole', el), tip = $('.tour-tip', el), arr = $('.arr', tip);
   const find = s => {
@@ -2955,10 +3431,10 @@ function openTour() {
     clearTimeout(tm);
     tm = setTimeout(() => {
       if (s.tab && ui.tab !== s.tab) { ui.tab = s.tab; render(); toTop(); }
-      $('h3', tip).textContent = s.t;
-      $('p', tip).textContent = DESK.matches && s.pd ? s.pd : s.p;
-      $('.tn', tip).textContent = `${i + 1} de ${n}`;
-      $('.next', tip).textContent = i === n - 1 ? 'Concluir' : i ? 'Próximo' : 'Começar';
+      $('h3', tip).textContent = T(s.t);
+      $('p', tip).textContent = T(DESK.matches && s.pd ? s.pd : s.p);
+      $('.tn', tip).textContent = T('{i} de {n}', { i: i + 1, n });
+      $('.next', tip).textContent = T(i === n - 1 ? 'Concluir' : i ? 'Próximo' : 'Começar');
       $('.skip', tip).style.display = i === n - 1 ? 'none' : '';
       const els = find(s);
       // Rola só o necessário para o destaque e o balão caberem na tela
@@ -3039,7 +3515,7 @@ const gSilentOk = () => navigator.onLine && Date.now() - (gs.lastSilent || 0) > 
 (function gStart() {
   const back = gHandleReturn();
   if (back === 'ok') { gAfterLogin(); return; }
-  if (back && !gs.email && back !== 'access_denied') toast('Não foi possível entrar');
+  if (back && !gs.email && back !== 'access_denied') toast(T('Não foi possível entrar'));
   if (!gLinked()) return;
   if (gTokenOk()) gSync();
   else if (!back && gSilentOk()) gAuth(true);
