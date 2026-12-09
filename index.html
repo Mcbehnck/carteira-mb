@@ -426,6 +426,14 @@
   .inst-row .ib svg { width: 16px; height: 16px; color: var(--text); }
   .inst-row .v { margin-right: 6px; }
   .inst-info { margin: 8px 4px 0; }
+  .amount-box .cur { display: inline-flex; align-items: center; gap: 1px; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: var(--text-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .amount-box .cur svg { width: 14px; height: 14px; opacity: .55; }
+  .amount-box.t-expense .cur { color: var(--out); }
+  .amount-box.t-income .cur { color: var(--in); }
+  .fx { text-align: center; margin: -4px 0 10px; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+  .fx b { color: var(--text); font-weight: 600; }
+  .fx .rate { width: 6.5ch; border: 0; border-bottom: 1px dashed var(--text-2); border-radius: 0; background: none; font: inherit; color: var(--text); text-align: center; padding: 0; min-height: 0; }
+  .fx .rate:focus { outline: none; border-bottom-color: var(--accent); }
   .pay-seg { margin-top: 8px; }
   .pay-seg button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ccard .bud-top .v { font-weight: 600; white-space: nowrap; }
@@ -775,6 +783,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 let compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+let usdFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' });
 const money = cents => brl.format((cents || 0) / 100);
 const pad = n => String(n).padStart(2, '0');
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -841,6 +850,7 @@ function applyLang() {
   MONTHS = en ? MONTHS_EN : MONTHS_PT; MONTHS_SHORT = en ? MONTHS_SHORT_EN : MONTHS_SHORT_PT; WEEKDAYS = en ? WEEKDAYS_EN : WEEKDAYS_PT;
   brl = new Intl.NumberFormat(LOC(), { style: 'currency', currency: 'BRL' });
   compact = new Intl.NumberFormat(LOC(), { notation: 'compact', maximumFractionDigits: 1 });
+  usdFmt = new Intl.NumberFormat(LOC(), { style: 'currency', currency: 'USD' });
   document.documentElement.lang = en ? 'en' : 'pt-BR';
   $$('[data-i18n]').forEach(e => { e.textContent = T(e.dataset.i18n); });
   $$('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', T(e.dataset.i18nAria)));
@@ -1229,6 +1239,17 @@ const EN = {
   "Automático": "Automatic",
   "Claro": "Light",
   "Escuro": "Dark",
+  "Moeda: dólar. Tocar para real": "Currency: dollar. Tap for real",
+  "Moeda: real. Tocar para dólar": "Currency: real. Tap for dollar",
+  "buscando cotação…": "fetching rate…",
+  "sem cotação: digite o valor do dólar": "no rate: type the dollar rate",
+  "Sem cotação: digite o valor do dólar": "No rate: type the dollar rate",
+  "cotação digitada": "rate typed in",
+  "cotação de {d}": "rate from {d}",
+  "Cotação do dólar em reais": "Dollar rate in reais",
+  "{v} na cotação do dia": "{v} at the day’s rate",
+  "Valor em US$": "Amount in US$",
+  "Cotação": "Rate",
 };
 // Nomes das categorias que vêm com o app e das prontas
 const CAT_EN = {
@@ -1527,6 +1548,8 @@ function runRecs() {
     let guard = 0;
     while (recNext(r) <= today && guard++ < 500) {
       const t = { id: uid(), type: r.type, amount: r.amount, categoryId: r.categoryId, date: recNext(r), note: r.note, recId: r.id, pending: true, createdAt: Date.now() };
+      // Recorrente em dólar: converte com a cotação mais recente guardada no aparelho
+      if (r.usd) { const l = fxLatest(), rate = l ? l.rate : r.rate; Object.assign(t, { usd: r.usd, rate, rateDate: l ? l.date : t.date, amount: Math.round(r.usd * rate) }); }
       const card = r.cardId && r.type === 'expense' && db.cards && cardById(r.cardId);
       if (card) Object.assign(t, cardFields(card, t.date, 0));
       db.txs.push(t);
@@ -2126,14 +2149,14 @@ function txRow(t) {
   if (t.pending) return `<div class="tx pend">
     <button class="tx-in" data-tx="${t.id}">
       ${catIco(c)}
-      <span class="mid"><div class="t1">${esc(t.note || cn(c))}</div><div class="t2">${svgIcon('repeat', 'rep')}${T('Previsto')}</div></span>
+      <span class="mid"><div class="t1">${esc(t.note || cn(c))}</div><div class="t2">${svgIcon('repeat', 'rep')}${T('Previsto')}${t.usd ? ` · <span class="num">${usdMoney(t.usd)}</span>` : ''}</div></span>
       <span class="amt num ${t.type === 'income' ? 'in' : ''}">${sign}${money(t.amount)}</span>
     </button>
     <button class="cfm" data-cfm="${t.id}">${T('Confirmar')}</button>
   </div>`;
   return `<button class="tx ${isFut(t) ? 'fut' : ''}" data-tx="${t.id}">
     ${catIco(c)}
-    <span class="mid"><div class="t1">${esc(t.note || cn(c))}</div><div class="t2">${txSub(t, c)}</div></span>
+    <span class="mid"><div class="t1">${esc(t.note || cn(c))}</div><div class="t2">${[t.usd ? `<span class="num">${usdMoney(t.usd)}</span>` : '', txSub(t, c)].filter(Boolean).join(' · ')}</div></span>
     <span class="amt num ${t.type === 'income' ? 'in' : ''}">${sign}${money(t.amount)}</span>
   </button>`;
 }
@@ -2300,6 +2323,90 @@ function amountField(inp) {
   if (inp.value) inp.value = centsToInput(parseAmount(inp.value));
   autoWidth(inp);
 }
+/* ---------- Dólar ---------- */
+// Lançamento em dólar: a pessoa digita em US$, o app converte para real com a cotação do dia da data do lançamento
+// e guarda tudo em real (amount), mais o valor em dólar (usd, centavos), a cotação usada (rate) e o dia dela (rateDate).
+// Totais, saldo, limites e faturas continuam só em real.
+// Cotação: PTAX do Banco Central, pela API pública Frankfurter (sem chave, sem cookies). É a única chamada de rede
+// desta função e só acontece quando a moeda do lançamento é US$; cada dia fica guardado no aparelho (fin:fx).
+const FX_KEY = 'fin:fx';
+const FX_API = 'https://api.frankfurter.dev/v2';
+const usdMoney = cents => usdFmt.format((cents || 0) / 100);
+const fxCache = () => { try { return JSON.parse(localStorage.getItem(FX_KEY)) || {}; } catch (e) { return {}; } };
+const fxPut = (k, v) => { const c = fxCache(); c[k] = v; try { localStorage.setItem(FX_KEY, JSON.stringify(c)); } catch (e) {} };
+// Cotação mais recente guardada no aparelho (para recorrentes e quando está sem internet)
+const fxLatest = () => Object.values(fxCache()).filter(v => v && v.rate > 0).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.at || 0) - (a.at || 0))[0] || null;
+const rateText = r => r.toLocaleString(LOC(), { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const parseRate = s => { let t = String(s || '').trim().replace(/[^\d.,]/g, ''); t = LANG === 'en' ? t.replace(/,/g, '') : t.replace(/\./g, '').replace(',', '.'); const v = parseFloat(t); return v > 0 && isFinite(v) ? v : 0; };
+// { rate, date } da cotação do dia ds (dia sem cotação, como fim de semana, usa o último dia útil antes dele)
+async function fxRate(ds) {
+  const today = todayStr(), day = ds > today ? today : ds;
+  const hit = fxCache()[day];
+  // Dia passado não muda; o de hoje pode ser publicado ao longo do dia, então vale por 3 horas
+  if (hit && hit.rate > 0 && (day < today || Date.now() - hit.at < 3 * 3600e3)) return hit;
+  const get = async url => {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    try { const r = await fetch(url, { signal: ctl.signal, credentials: 'omit' }); if (!r.ok) return null; const j = await r.json(); return j && j.rate > 0 ? j : null; }
+    catch (e) { return null; } finally { clearTimeout(tm); }
+  };
+  const q = day < today ? '?date=' + day : '';
+  const j = await get(`${FX_API}/providers/bcb/rate/usd/brl${q}`) || await get(`${FX_API}/rate/usd/brl${q}`);
+  if (!j) return null;
+  const v = { rate: +j.rate, date: j.date || day, at: Date.now() };
+  fxPut(day, v);
+  return v;
+}
+// Campo de valor com moeda no Novo lançamento: tocar em R$ troca para US$.
+// Em dólar aparece embaixo o valor em real e a cotação (editável, para quem quiser usar a do cartão).
+function moneyField(sheet, box, amt, dateIn, start, onChange) {
+  let cur = start.usd ? 'USD' : 'BRL', rate = start.rate || 0, rateDate = start.rateDate || '', manual = !!start.manual, asked = '', busy = false;
+  const btn = $('.cur', box), lab = $('span', btn);
+  const fx = document.createElement('div'); fx.className = 'fx'; box.after(fx);
+  const usd = () => parseAmount(amt.value);
+  const brl = () => cur === 'USD' ? Math.round(usd() * rate) : usd();
+  const paint = () => {
+    lab.textContent = cur === 'USD' ? 'US$' : 'R$';
+    btn.setAttribute('aria-label', cur === 'USD' ? T('Moeda: dólar. Tocar para real') : T('Moeda: real. Tocar para dólar'));
+    fx.hidden = cur !== 'USD';
+    if (cur !== 'USD') return;
+    const inp = $('.rate', fx);
+    const src = busy ? T('buscando cotação…') : !rate ? T('sem cotação: digite o valor do dólar') : manual ? T('cotação digitada') : T('cotação de {d}', { d: shortDay(rateDate) });
+    if (inp && document.activeElement === inp) { $('.fx-brl', fx).textContent = rate ? '≈ ' + money(brl()) : ''; $('.fx-src', fx).textContent = src; return; }
+    fx.innerHTML = `<div><b class="num fx-brl">${rate ? '≈ ' + money(brl()) : ''}</b></div>
+      <div>US$ 1 = R$ <input class="rate num" inputmode="decimal" value="${rate ? rateText(rate) : ''}" placeholder="${LANG === 'en' ? '0.0000' : '0,0000'}" aria-label="${T('Cotação do dólar em reais')}"> · <span class="fx-src">${src}</span></div>`;
+    const ri = $('.rate', fx);
+    ri.addEventListener('input', () => { rate = parseRate(ri.value); manual = true; rateDate = dateIn.value || todayStr(); paint(); onChange(); });
+    ri.addEventListener('blur', () => { if (rate) ri.value = rateText(rate); });
+  };
+  // Busca a cotação da data do lançamento (se a pessoa não digitou uma)
+  const load = async () => {
+    if (cur !== 'USD' || manual) return;
+    const day = dateIn.value || todayStr();
+    if (rate && rateDate && asked === day) return;
+    asked = day; busy = true; paint();
+    const r = await fxRate(day);
+    busy = false;
+    if (asked !== day || cur !== 'USD' || manual) return;
+    if (r) { rate = r.rate; rateDate = r.date; }
+    else if (!rate) { const l = fxLatest(); if (l) { rate = l.rate; rateDate = l.date; } }
+    paint(); onChange();
+  };
+  // Editando um lançamento em dólar: mantém a cotação guardada até a data mudar
+  if (cur === 'USD' && rate) asked = dateIn.value;
+  btn.onclick = () => { cur = cur === 'USD' ? 'BRL' : 'USD'; paint(); load(); onChange(); amt.focus(); };
+  amt.addEventListener('input', () => { if (cur === 'USD') paint(); });
+  paint(); load();
+  return {
+    cur: () => cur, brl, usd,
+    // Campos guardados no lançamento em dólar
+    extra: () => cur === 'USD' ? { usd: usd(), rate, rateDate: rateDate || dateIn.value || todayStr() } : null,
+    state: () => ({ cur, rate, rateDate, manual }),
+    dateChanged: () => { if (!manual) load(); },
+    reset: () => { cur = 'BRL'; rate = 0; rateDate = ''; manual = false; asked = ''; paint(); },
+  };
+}
+const curBtn = `<button type="button" class="cur"><span>R$</span>${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>'}</button>`;
+
 // Padrão dos painéis (base: Novo lançamento): título em maiúsculas no meio, botão de ícone opcional
 // à direita, sem Cancelar/Salvar no topo (puxar para baixo fecha) e botão grande de salvar embaixo.
 const hbSpacer = '<span class="hb"></span>';
@@ -2512,11 +2619,14 @@ function openTxSheet(tx) {
   const canInst = !(editing && (tx.pending || tx.recId));
   let nInst = grp ? grp.length : dr && dr.nInst ? dr.nInst : 1;
   const nFut = grp ? grp.filter(isFut).length : 0;
+  // Dólar: valor digitado em US$ e cotação guardada (editando, vem do lançamento; novo, do rascunho)
+  const usdStart = grp && grp[0].usd ? { usd: grp.reduce((a, t) => a + (t.usd || 0), 0), rate: grp[0].rate, rateDate: grp[0].rateDate }
+    : tx && tx.usd ? { usd: tx.usd, rate: tx.rate, rateDate: tx.rateDate } : !tx && dr && dr.fx && dr.fx.cur === 'USD' ? { usd: 1, ...dr.fx } : {};
 
   openSheet(`
     ${sheetHead('', editing ? hbSpacer : `<button class="hb" id="txClear" aria-label="${T('Limpar')}">${svgIcon('broom')}</button>`, 'txTitle')}
     ${grp ? '' : typeSegHtml('txType')}
-    <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="${zero()}" autocomplete="off" value="${grp ? centsToInput(grp.reduce((a, t) => a + t.amount, 0)) : tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="${T('Valor')}"></div>
+    <div class="amount-box" id="txAmtBox">${curBtn}<input id="txAmount" inputmode="numeric" placeholder="${zero()}" autocomplete="off" value="${usdStart.usd && editing ? centsToInput(usdStart.usd) : grp ? centsToInput(grp.reduce((a, t) => a + t.amount, 0)) : tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="${T('Valor')}"></div>
     <div class="tx-side"><div class="cat-grid" id="txCats"></div><div class="dcal" id="txCal"></div></div>
     <div class="seg date-seg" id="txDateSeg">
       <button data-d="0">${T('Hoje')}</button>
@@ -2534,8 +2644,9 @@ function openTxSheet(tx) {
     ${grp && nFut ? `<button class="btn block" id="txEarly" style="margin-top:8px">${Tn(nFut, 'Antecipar a parcela futura', 'Antecipar {n} parcelas futuras')}</button>` : ''}
     ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? T('Pular este') : grp ? T('Excluir compra') : T('Excluir')}</button>` : ''}
   `, (sheet, close) => {
-        const amt = $('#txAmount', sheet);
+    const amt = $('#txAmount', sheet);
     amountField(amt);
+    let mf = null;
     const paintType = () => {
       $$('#txType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
       $('#txAmtBox', sheet).className = 'amount-box t-' + type;
@@ -2559,7 +2670,7 @@ function openTxSheet(tx) {
       $$('#txPay button', sheet).forEach(b => b.classList.toggle('on', b.dataset.pay === payId));
       if (instRow) {
         instRow.hidden = !(exp && c);
-        const n = exp && c ? nInst : 1, cents = parseAmount(amt.value);
+        const n = exp && c ? nInst : 1, cents = mf ? mf.brl() : parseAmount(amt.value);
         $('#txInstV', sheet).textContent = n === 1 ? T('À vista') : cents ? T('{n}x de {v}', { n, v: money(Math.ceil(cents / n)) }) : `${n}x`;
         const rr = $('#txRepRow', sheet);
         if (rr && n > 1) { freq = 'none'; $('#txRepV', sheet).textContent = T('Não'); $('#txRep', sheet).hidden = true; rr.classList.remove('open'); }
@@ -2578,6 +2689,7 @@ function openTxSheet(tx) {
     if (!editing) setTimeout(() => amt.focus(), 260);
     // Data: Hoje / Ontem / outra (o campo de data fica invisível por cima do terceiro botão e abre o calendário do iPhone)
     const dIn = $('#txDate', sheet);
+    mf = moneyField(sheet, $('#txAmtBox', sheet), amt, dIn, usdStart, () => paintPay());
     const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
     // Computador: calendário sempre aberto ao lado das categorias (no celular fica escondido)
     const cal = $('#txCal', sheet);
@@ -2601,6 +2713,7 @@ function openTxSheet(tx) {
     };
     const paintDate = () => {
       const v = dIn.value || todayStr();
+      mf.dateChanged();
       calYm = v.slice(0, 7); paintCal();
       const k = v === daysAgo(0) ? '0' : v === daysAgo(1) ? '1' : null;
       $$('#txDateSeg button', sheet).forEach(b => b.classList.toggle('on', b.dataset.d === k));
@@ -2626,10 +2739,14 @@ function openTxSheet(tx) {
     if (tr) tr.onclick = () => { close(); openRecSheet(rec); };
 
     const doSave = () => {
-      const cents = parseAmount(amt.value);
-      if (!cents) { toast(T('Digite um valor')); amt.focus(); return; }
+      const fxv = mf.extra();
+      if (!parseAmount(amt.value)) { toast(T('Digite um valor')); amt.focus(); return; }
+      if (fxv && !fxv.rate) { toast(T('Sem cotação: digite o valor do dólar')); const ri = $('.fx .rate', sheet); if (ri) ri.focus(); return; }
+      const cents = mf.brl();
       if (!catId || !catById(catId)) { toast(T('Escolha uma categoria')); return; }
       const date = $('#txDate', sheet).value || todayStr();
+      // Em dólar, cada parte (parcela) leva sua fração em US$ e a mesma cotação
+      const fxOf = (k, parts) => fxv ? { usd: Math.floor(fxv.usd / parts) + (k < fxv.usd - Math.floor(fxv.usd / parts) * parts ? 1 : 0), rate: fxv.rate, rateDate: fxv.rateDate } : {};
       const note = $('#txNote', sheet).value.trim();
       let t = tx;
       const wasPending = editing && tx.pending;
@@ -2646,32 +2763,34 @@ function openTxSheet(tx) {
         if (parts > 1) {
           const base = Math.floor(cents / parts), rest = cents - base * parts;
           news = Array.from({ length: parts }, (_, k) => ({ id: old[k] ? old[k].id : uid(), type, amount: base + (k < rest ? 1 : 0), categoryId: catId, note, grp: g, inst: [k + 1, parts],
-            ...cardFields(card, date, k, keepEarly && old[k].early), createdAt: created }));
+            ...cardFields(card, date, k, keepEarly && old[k].early), ...fxOf(k, parts), createdAt: created }));
         } else {
-          news = [{ id: tx.id, type, amount: cents, categoryId: catId, date, note, createdAt: created }];
+          news = [{ id: tx.id, type, amount: cents, categoryId: catId, date, note, ...fxOf(0, 1), createdAt: created }];
           if (card) Object.assign(news[0], cardFields(card, date, 0));
         }
         db.txs.splice(at < 0 ? db.txs.length : Math.min(at, db.txs.length), 0, ...news);
         t = news.find(x => x.id === tx.id) || news[0];
       } else if (editing) {
         Object.assign(tx, { type, amount: cents, categoryId: catId, date, note }); delete tx.pending;
+        delete tx.usd; delete tx.rate; delete tx.rateDate; Object.assign(tx, fxOf(0, 1));
         if (card) Object.assign(tx, cardFields(card, date, 0));
         else { delete tx.cardId; delete tx.buy; delete tx.bill; }
       } else if (parts > 1) {
         // Parcelado: o centavo que sobra da divisão vai nas primeiras parcelas
         const grp = uid(), base = Math.floor(cents / parts), rest = cents - base * parts;
         for (let k = 0; k < parts; k++) {
-          const p = { id: uid(), type, amount: base + (k < rest ? 1 : 0), categoryId: catId, note, grp, inst: [k + 1, parts], ...cardFields(card, date, k), createdAt: Date.now() };
+          const p = { id: uid(), type, amount: base + (k < rest ? 1 : 0), categoryId: catId, note, grp, inst: [k + 1, parts], ...cardFields(card, date, k), ...fxOf(k, parts), createdAt: Date.now() };
           db.txs.push(p); if (!k) t = p;
         }
       } else {
-        db.txs.push(t = { id: uid(), type, amount: cents, categoryId: catId, date, note, createdAt: Date.now() });
+        db.txs.push(t = { id: uid(), type, amount: cents, categoryId: catId, date, note, ...fxOf(0, 1), createdAt: Date.now() });
         if (card) Object.assign(t, cardFields(card, date, 0));
       }
       db.settings.lastCat[type] = catId;
       let made = 0;
       if (freq !== 'none' && !grp && parts === 1) {
         const r = { id: uid(), type, amount: cents, categoryId: catId, note, freq, start: date, n: 1, paused: false, createdAt: Date.now() };
+        if (fxv) Object.assign(r, { usd: fxv.usd, rate: fxv.rate });   // recorrente em dólar: cada mês usa a cotação mais recente
         if (card) r.cardId = card.id;
         db.recs.push(r); t.recId = r.id;
         made = runRecs();                                   // data no passado: lança os períodos que já venceram
@@ -2690,7 +2809,7 @@ function openTxSheet(tx) {
     const clr = $('#txClear', sheet);
     if (clr) clr.onclick = () => {
       txDraft = null; type = 'expense'; catId = defaultCat(type); freq = 'none'; payId = ''; nInst = 1;
-      amt.value = ''; amt.dispatchEvent(new Event('input')); dIn.value = defaultTxDate(); $('#txNote', sheet).value = '';
+      amt.value = ''; amt.dispatchEvent(new Event('input')); dIn.value = defaultTxDate(); $('#txNote', sheet).value = ''; mf.reset();
       paintType(); paintDate(); paintFreq(); showRep(false);
       toast(T('Campos limpos'));
     };
@@ -2707,7 +2826,7 @@ function openTxSheet(tx) {
     };
     const early = $('#txEarly', sheet);
     if (early) early.onclick = async () => { close(); await anticipateGroup(tx); };
-    getDraft = () => ({ type, catId, freq, payId, nInst, amount: amt.value, date: dIn.value, note: $('#txNote', sheet).value });
+    getDraft = () => ({ type, catId, freq, payId, nInst, amount: amt.value, date: dIn.value, note: $('#txNote', sheet).value, fx: mf.state() });
   }, () => { if (!editing && !saved && getDraft) txDraft = getDraft(); });
 }
 
@@ -2723,6 +2842,7 @@ function openRecSheet(rec) {
     ${sheetHead('', hbSpacer, 'rTitle')}
     ${typeSegHtml('rType')}
     <div class="amount-box" id="rAmtBox"><span>R$</span><input id="rAmount" inputmode="numeric" placeholder="${zero()}" autocomplete="off" value="${rec ? centsToInput(rec.amount) : ''}" aria-label="${T('Valor')}"></div>
+    ${rec && rec.usd ? `<p class="muted small hint">${T('{v} na cotação do dia', { v: usdMoney(rec.usd) })}</p>` : ''}
     <div class="cat-grid" id="rCats"></div>
     <div class="seg rep-seg" id="rFreq">${FREQS.slice(1).map(([k, l]) => `<button data-freq="${k}">${T(l)}</button>`).join('')}</div>
     <label class="opt-row date-row">${svgIcon('calendar')}<span>${rec && rec.paused ? T('Retomar em') : T('Próximo')}</span><span class="v" id="rDateV"></span>${CHEV}<input type="date" id="rDate" value="${next}" aria-label="${T('Data do próximo')}"></label>
@@ -2760,6 +2880,7 @@ function openRecSheet(rec) {
       const date = $('#rDate', sheet).value || todayStr();
       const note = $('#rNote', sheet).value.trim();
       const r = rec || { id: uid(), createdAt: Date.now() };
+      if (r.usd && cents !== r.amount) { delete r.usd; delete r.rate; }   // valor mudado à mão: passa a ser em real
       Object.assign(r, { type, amount: cents, categoryId: catId, note, freq, start: date, n: 0, paused: !!pausedState });
       if (!rec) db.recs.push(r);
       const made = runRecs();
@@ -3257,7 +3378,8 @@ const csvCell = v => { const t = String(v ?? ''); return /[;"\n\r]/.test(t) ? '"
 // O Google Sheets detecta sozinho nos dois casos.
 function buildCsv(txs) {
   const en = LANG === 'en', sep = en ? ',' : ';';
-  const head = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Cartão'].map(h => T(h));
+  const head = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Cartão', 'Valor em US$', 'Cotação'].map(h => T(h));
+  const dec = (x, n) => en ? x.toFixed(n) : x.toFixed(n).replace('.', ',');
   const cell = v => { const t = String(v ?? ''); return t.includes(sep) || /["\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const lines = txs.map(t => {
     const c = catById(t.categoryId) || fallbackCat;
@@ -3266,7 +3388,8 @@ function buildCsv(txs) {
     const v = (t.type === 'income' ? '' : '-') + (en ? n : n.replace('.', ','));
     const card = t.cardId && cardById(t.cardId);
     const desc = (t.note || '') + (t.inst ? `${t.note ? ' ' : ''}(${t.inst[0]}/${t.inst[1]})` : '');
-    return [en ? `${m}/${d}/${y}` : `${d}/${m}/${y}`, t.type === 'income' ? T('Receita') : T('Gasto'), cn(c), desc, v, card ? card.name : ''].map(cell).join(sep);
+    const usd = t.usd ? (t.type === 'income' ? '' : '-') + dec(t.usd / 100, 2) : '';
+    return [en ? `${m}/${d}/${y}` : `${d}/${m}/${y}`, t.type === 'income' ? T('Receita') : T('Gasto'), cn(c), desc, v, card ? card.name : '', usd, t.rate ? dec(t.rate, 4) : ''].map(cell).join(sep);
   });
   return '﻿' + [head.join(sep), ...lines].join('\r\n') + '\r\n';
 }
