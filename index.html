@@ -422,9 +422,12 @@
   .opt-row .chev { width: 14px; height: 14px; transition: transform .15s; }
   .opt-row.open .chev { transform: rotate(90deg); }
   .date-row select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; }
-  .inst-row .ib { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--card-2); color: var(--text); flex: none; }
-  .inst-row .ib svg { width: 16px; height: 16px; color: var(--text); }
-  .inst-row .v { margin-right: 6px; }
+  .inst-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 6px; padding: 3px; background: var(--card-2); border-radius: 10px; }
+  .inst-grid[hidden] { display: none; }
+  .inst-grid button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 8px; font-size: 14px; }
+  .inst-grid button b { font-weight: 600; }
+  .inst-grid button span { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+  .inst-grid button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .inst-info { margin: 8px 4px 0; }
   .set-lbl { margin: 14px 2px 6px; }
   .amount-box .cur { display: inline-flex; align-items: center; gap: 1px; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: var(--text-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -2654,7 +2657,8 @@ function openTxSheet(tx) {
     <input type="text" id="txNote" placeholder="${T('Nota (opcional)')}" value="${esc(tx ? tx.note : dr ? dr.note : '')}" maxlength="120">
     ${db.cards.length ? `<button class="opt-row" id="txPayRow">${svgIcon('card')}<span>${T('Cartão')}</span><span class="v" id="txPayV"></span>${CHEV}</button>
          <div class="seg rep-seg pay-seg" id="txPay" hidden><button data-pay="">${T('Nenhum')}</button>${db.cards.map(c => `<button data-pay="${c.id}">${esc(c.name)}</button>`).join('')}</div>
-         ${!canInst ? '' : `<div class="opt-row inst-row" id="txInstRow" hidden>${svgIcon('layers')}<span>${T('Parcelas')}</span><span class="v num" id="txInstV"></span><button class="ib" data-inst="-1" aria-label="${T('Menos parcelas')}">${svgIcon('minus')}</button><button class="ib" data-inst="1" aria-label="${T('Mais parcelas')}">${svgIcon('add')}</button></div>`}` : ''}
+         ${!canInst ? '' : `<button class="opt-row" id="txInstRow" hidden>${svgIcon('layers')}<span>${T('Parcelas')}</span><span class="v num" id="txInstV"></span>${CHEV}</button>
+         <div class="inst-grid" id="txInst" hidden>${INST_OPTS.map(n => `<button data-inst="${n}"><b>${n === 1 ? T('À vista') : n + 'x'}</b><span class="num"></span></button>`).join('')}</div>`}` : ''}
     ${grp ? `<p class="small muted inst-info">${T('Parcela {i} de {n}', { i: tx.inst[0], n: grp.length })}${nFut ? ` · ${Tn(nFut, '1 futura', '{n} futuras')}` : ''}</p>` : rec ? `<button class="row" id="txRec" style="padding:12px 4px 0"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? T(' · pausado') : ''}</span><span class="link" style="font-size:14px">${T('Gerenciar')}</span></button>`
       : `<button class="opt-row" id="txRepRow">${svgIcon('repeat')}<span>${T('Repetir')}</span><span class="v" id="txRepV"></span>${CHEV}</button>
          <div class="seg rep-seg" id="txRep" hidden>${FREQS.map(([k, l]) => `<button data-freq="${k}">${T(l)}</button>`).join('')}</div>`}
@@ -2679,6 +2683,8 @@ function openTxSheet(tx) {
     // Cartão e parcelas (só para gasto)
     const payRow = $('#txPayRow', sheet), paySeg = $('#txPay', sheet), instRow = $('#txInstRow', sheet);
     const showPay = on => { if (!paySeg) return; paySeg.hidden = !on; payRow.classList.toggle('open', on); };
+    const instGrid = $('#txInst', sheet);
+    const showInst = on => { if (!instGrid) return; instGrid.hidden = !on; instRow.classList.toggle('open', on); };
     const paintPay = () => {
       if (!payRow) return;
       const exp = type === 'expense';
@@ -2690,14 +2696,18 @@ function openTxSheet(tx) {
         instRow.hidden = !(exp && c);
         const n = exp && c ? nInst : 1, cents = mf ? mf.brl() : parseAmount(amt.value);
         $('#txInstV', sheet).textContent = n === 1 ? T('À vista') : cents ? T('{n}x de {v}', { n, v: money(Math.ceil(cents / n)) }) : `${n}x`;
+        if (instRow.hidden) showInst(false);
+        $$('#txInst button', sheet).forEach(b => { const k = +b.dataset.inst; b.classList.toggle('on', k === n); $('span', b).textContent = cents ? money(Math.ceil(cents / k)) : ''; });
         const rr = $('#txRepRow', sheet);
         if (rr && n > 1) { freq = 'none'; $('#txRepV', sheet).textContent = T('Não'); $('#txRep', sheet).hidden = true; rr.classList.remove('open'); }
         if (rr) rr.hidden = n > 1;
       }
     };
-    if (payRow) payRow.onclick = () => showPay(paySeg.hidden);
+    if (payRow) payRow.onclick = () => { showInst(false); showPay(paySeg.hidden); };
     $$('#txPay button', sheet).forEach(b => b.onclick = () => { payId = b.dataset.pay; if (!payId) nInst = 1; paintPay(); showPay(false); });
-    $$('[data-inst]', sheet).forEach(b => b.onclick = () => { nInst = Math.max(1, Math.min(24, nInst + +b.dataset.inst)); paintPay(); });
+    // Parcelas: a linha abre uma grade com o valor de cada parcela; tocar escolhe e fecha
+    if (instRow) instRow.onclick = () => { showPay(false); showInst(instGrid.hidden); };
+    $$('[data-inst]', sheet).forEach(b => b.onclick = () => { nInst = +b.dataset.inst; paintPay(); showInst(false); });
     amt.addEventListener('input', paintPay);
     $$('#txType button', sheet).forEach(b => b.onclick = () => {
       if (type === b.dataset.type) return;
@@ -3204,6 +3214,7 @@ function cardRefresh(card) {
 }
 // Compra parcelada: parcelas em ordem; futura = data depois de hoje
 const grpTxs = g => db.txs.filter(t => t.grp === g).sort((a, b) => a.inst[0] - b.inst[0]);
+const INST_OPTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 21, 24];
 const isFut = t => !!t.grp && t.date > todayStr();
 // Antecipar: as parcelas futuras passam para hoje (mês atual e fatura aberta)
 async function anticipateGroup(tx) {
