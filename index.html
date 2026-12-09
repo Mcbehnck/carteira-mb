@@ -283,6 +283,15 @@
   .evo-s { font-size: 11px; color: var(--text-2); }
   .evo-s.out { color: var(--out); }
   .ins-list { display: flex; flex-direction: column; }
+  #insCard h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #insCard { scroll-margin: 90px 0 110px; }
+  .ins-alert { background: color-mix(in srgb, var(--crit) 8%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--crit) 45%, transparent), var(--shadow); }
+  .ins-alert h2 { color: var(--crit); }
+  .ins-badge { font-size: 11px; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: var(--crit); color: #fff; }
+  .ins-alert .ins + .ins { border-top-color: color-mix(in srgb, var(--crit) 18%, var(--line)); }
+  #insCard.flash { animation: insFlash 1.2s ease; }
+  @keyframes insFlash { 0%, 60% { box-shadow: inset 0 0 0 2px var(--crit), 0 0 0 4px color-mix(in srgb, var(--crit) 25%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { #insCard.flash { animation: none; } }
   .ins { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; font-size: 15px; line-height: 1.35; }
   .ins + .ins { border-top: 1px solid var(--line); }
   .ins:first-child { padding-top: 2px; }
@@ -1184,10 +1193,21 @@ function evoCard() {
 // Insights: frases curtas geradas com os dados do próprio usuário para o mês escolhido (no máximo 4)
 const INS_N = 4;
 const pctTxt = x => `${Math.round(Math.abs(x) * 100)}%`;
+// Categorias que passaram do limite no mês (mesma conta dos anéis do Resumo)
+function overLimits(ym) {
+  const byCat = expenseByCat(ym);
+  return db.cats.filter(c => c.type === 'expense' && c.budget > 0 && c.sys !== 'goals' && (byCat.get(c.id) || 0) > c.budget)
+    .map(c => ({ c, over: byCat.get(c.id) - c.budget })).sort((a, b) => b.over - a.over);
+}
+const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
 function insights(ym) {
   const out = [];
   const today = todayStr(), cur = today.slice(0, 7);
   if (ym > cur) return out;
+  // 0. Limites que já passaram vêm primeiro
+  const ov = overLimits(ym);
+  if (ov.length === 1) out.push({ icon: ov[0].c.icon, tone: 'var(--crit)', cat: ov[0].c.id, alert: true, html: `<b>${esc(ov[0].c.name)}</b> passou do limite em <b class="num">${money(ov[0].over)}</b>` });
+  else if (ov.length > 1) out.push({ icon: 'target', tone: 'var(--crit)', alert: true, html: `<b>${ov.length} limites</b> passaram: ${esc(andList(ov.map(o => o.c.name)))}` });
   const isCur = ym === cur;
   const [y, m] = ym.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
@@ -1227,7 +1247,7 @@ function insights(ym) {
   }
   // 3. Categoria que mais cresceu (ou mais caiu) em relação ao mês anterior
   if (pSpent > 0) {
-    const ch = [...new Set([...cm.keys(), ...pmap.keys()])].map(id => ({ id, d: (cm.get(id) || 0) - (pmap.get(id) || 0), p: pmap.get(id) || 0 }));
+    const ch = [...new Set([...cm.keys(), ...pmap.keys()])].filter(id => !ov.some(o => o.c.id === id)).map(id => ({ id, d: (cm.get(id) || 0) - (pmap.get(id) || 0), p: pmap.get(id) || 0 }));
     const up = ch.filter(r => r.d >= 2000 && (!r.p || r.d / r.p >= .2)).sort((a, b) => b.d - a.d)[0];
     const down = ch.filter(r => r.d <= -2000 && -r.d / r.p >= .2).sort((a, b) => a.d - b.d)[0];
     const r = up || down;
@@ -1261,8 +1281,9 @@ function insights(ym) {
 function insightsCard() {
   const list = insights(ui.month);
   if (!list.length) return '';
-  return `<div class="card" id="insCard">
-    <h2>Insights</h2>
+  const alert = list.some(i => i.alert);
+  return `<div class="card${alert ? ' ins-alert' : ''}" id="insCard">
+    <h2>Insights${alert ? `<span class="ins-badge">Limite passou</span>` : ''}</h2>
     <div class="ins-list">${list.map(i => {
       const tone = i.color ? colorVar(i.color) : i.tone;
       const tag = i.cat ? `button data-cat="${esc(i.cat)}"` : 'div';
@@ -1283,6 +1304,8 @@ const VIEWS = {
     const inc = [...incMap.entries()].map(([id, v]) => ({ cat: catById(id) || fallbackCat, id, v })).sort((a, b) => b.v - a.v);
     const incTot = inc.reduce((a, r) => a + r.v, 0), incMax = inc.length ? inc[0].v : 0;
     const pend = db.txs.filter(t => t.pending).sort((a, b) => a.date.localeCompare(b.date));
+    const ovl = ui.month <= todayStr().slice(0, 7) ? overLimits(ui.month) : [];
+    const insAlert = ovl.length === 1 ? `<b>${esc(ovl[0].c.name)}</b> passou do limite` : ovl.length ? `<b>${ovl.length} limites</b> passaram` : '';
     const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `<div class="cols"><div class="col">
       <div class="card">
@@ -1293,6 +1316,7 @@ const VIEWS = {
           <div><div class="lbl"><i style="background:var(--out)"></i>Saiu</div><div class="val num">${money(s.exp)}</div></div>
         </div>
       </div>
+      ${insAlert ? `<div class="alerts"><div class="alert crit">${insAlert}<br><button class="act" id="goIns" style="color:#fff">Ver insights</button></div></div>` : ''}
       ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 previsto para confirmar' : `${pend.length} previstos para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
       ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">Login do Google expirou<br><button class="act" id="goLogin" style="color:var(--accent-ink)">Entrar</button></div></div>` : ''}
       ${backupDue ? `<div class="alerts"><div class="alert">Último backup há mais de 30 dias<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
@@ -1632,6 +1656,12 @@ const BIND = {
       Object.assign(ui, { tab: 'lista', fCat: b.dataset.icat, fType: 'income', fPeriod: 'month', q: '' });
       render(); toTop();
     });
+    const gi = $('#goIns', el);
+    if (gi) gi.onclick = () => {
+      const c = $('#insCard', el); if (!c) return;
+      c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+    };
     const gl = $('#goLogin', el);
     if (gl) gl.onclick = () => gAuth(false);
     const gb = $('#goBackup', el);
