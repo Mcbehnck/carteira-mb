@@ -216,6 +216,7 @@
   .tx-in { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 11px 0 11px 14px; text-align: left; }
   .tx.pend .tx-in > * { opacity: .5; }
   .tx.pend .mid { min-width: 72px; }
+  .tx.fut > * { opacity: .55; }
   .cfm { flex: none; padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
   .row.paused .ico, .row.paused .mid, .row.paused .num { opacity: .5; }
   .row .amt { font-weight: 600; white-space: nowrap; font-size: 15px; }
@@ -410,6 +411,7 @@
   .inst-row .ib { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--card-2); color: var(--text); flex: none; }
   .inst-row .ib svg { width: 16px; height: 16px; color: var(--text); }
   .inst-row .v { margin-right: 6px; }
+  .inst-info { margin: 8px 4px 0; }
   .pay-seg { margin-top: 8px; }
   .pay-seg button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ccard .bud-top .v { font-weight: 600; white-space: nowrap; }
@@ -1494,7 +1496,7 @@ function deleteTx(id, row) {
   const idx = db.txs.findIndex(x => x.id === id);
   if (idx < 0) return;
   const tx = db.txs[idx];
-  if (tx.grp) return swipeRemove(row, () => { swOpen = null; deleteGroup(tx); });
+  if (tx.grp) { closeSwipe(); return askDeleteGroup(tx); }
   const finish = () => {
     db.txs.splice(idx, 1); save(); swOpen = null; render();
     toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
@@ -1585,7 +1587,8 @@ function confirmTx(t) {
 // Segunda linha do lançamento: cartão (e parcela), recorrente ou categoria
 function txSub(t, c) {
   const card = t.cardId && cardById(t.cardId);
-  if (card) return svgIcon('card', 'rep') + esc(card.name) + (t.inst ? ` · ${t.inst[0]}/${t.inst[1]}` : '') + (t.note ? ' · ' + esc(c.name) : '');
+  if (card) return svgIcon('card', 'rep') + esc(card.name) + (t.inst ? ` · ${t.inst[0]}/${t.inst[1]}` + (t.early ? ' antecipada' : t.buy && t.buy !== t.date ? ` de ${shortDay(t.buy)}` : '') : '')
+    + (t.note && !t.inst ? ' · ' + esc(c.name) : '');
   if (t.recId && recById(t.recId)) return svgIcon('repeat', 'rep') + (t.note ? esc(c.name) : 'Recorrente');
   return t.note ? esc(c.name) : '';
 }
@@ -1600,7 +1603,7 @@ function txRow(t) {
     </button>
     <button class="cfm" data-cfm="${t.id}">Confirmar</button>
   </div>`;
-  return `<button class="tx" data-tx="${t.id}">
+  return `<button class="tx ${isFut(t) ? 'fut' : ''}" data-tx="${t.id}">
     ${catIco(c)}
     <span class="mid"><div class="t1">${esc(t.note || c.name)}</div><div class="t2">${txSub(t, c)}</div></span>
     <span class="amt num ${t.type === 'income' ? 'in' : ''}">${sign}${money(t.amount)}</span>
@@ -1969,30 +1972,32 @@ function openTxSheet(tx) {
   let freq = dr ? dr.freq : 'none';
   // Cartão: payId vazio = sem cartão; nInst = número de parcelas (só ao criar)
   let payId = tx ? (tx.cardId && cardById(tx.cardId) ? tx.cardId : '') : dr && dr.payId && cardById(dr.payId) ? dr.payId : '';
-  let nInst = dr && dr.nInst ? dr.nInst : 1;
-  const inst = editing && tx.grp ? tx : null;            // parcela de compra parcelada: muda só valor, categoria e nota
-  const instCard = inst && cardById(inst.cardId);
+  // Compra parcelada: o painel edita a compra inteira (valor total, data da compra, cartão e parcelas)
+  const grp = editing && tx.grp ? grpTxs(tx.grp) : null;
+  const canInst = !(editing && (tx.pending || tx.recId));
+  let nInst = grp ? grp.length : dr && dr.nInst ? dr.nInst : 1;
+  const nFut = grp ? grp.filter(isFut).length : 0;
 
   openSheet(`
     ${sheetHead('', editing ? hbSpacer : `<button class="hb" id="txClear" aria-label="Limpar">${svgIcon('broom')}</button>`, 'txTitle')}
-    ${inst ? '' : typeSegHtml('txType')}
-    <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="Valor"></div>
-    <div class="tx-side"><div class="cat-grid" id="txCats"></div>${inst ? '' : '<div class="dcal" id="txCal"></div>'}</div>
-    <div class="seg date-seg" id="txDateSeg" ${inst ? 'hidden' : ''}>
+    ${grp ? '' : typeSegHtml('txType')}
+    <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${grp ? centsToInput(grp.reduce((a, t) => a + t.amount, 0)) : tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="Valor"></div>
+    <div class="tx-side"><div class="cat-grid" id="txCats"></div><div class="dcal" id="txCal"></div></div>
+    <div class="seg date-seg" id="txDateSeg">
       <button data-d="0">Hoje</button>
       <button data-d="1">Ontem</button>
-      <label id="txDateOther">${svgIcon('calendar')}<span>Outra data</span><input type="date" id="txDate" value="${tx ? tx.date : dr && dr.date && dr.date.slice(0, 7) === ui.month ? dr.date : defaultTxDate()}" aria-label="Escolher data"></label>
+      <label id="txDateOther">${svgIcon('calendar')}<span>Outra data</span><input type="date" id="txDate" value="${grp ? tx.buy || grp[0].date : tx ? tx.date : dr && dr.date && dr.date.slice(0, 7) === ui.month ? dr.date : defaultTxDate()}" aria-label="Escolher data"></label>
     </div>
     <input type="text" id="txNote" placeholder="Nota (opcional)" value="${esc(tx ? tx.note : dr ? dr.note : '')}" maxlength="120">
-    ${inst ? `<div class="opt-row">${svgIcon('card')}<span>${esc(instCard ? instCard.name : 'Cartão')}</span><span class="v">Parcela ${inst.inst[0]} de ${inst.inst[1]} · ${shortDay(inst.buy || inst.date)}</span></div>`
-      : db.cards.length ? `<button class="opt-row" id="txPayRow">${svgIcon('card')}<span>Cartão</span><span class="v" id="txPayV"></span>${CHEV}</button>
+    ${db.cards.length ? `<button class="opt-row" id="txPayRow">${svgIcon('card')}<span>Cartão</span><span class="v" id="txPayV"></span>${CHEV}</button>
          <div class="seg rep-seg pay-seg" id="txPay" hidden><button data-pay="">Nenhum</button>${db.cards.map(c => `<button data-pay="${c.id}">${esc(c.name)}</button>`).join('')}</div>
-         ${editing ? '' : `<div class="opt-row inst-row" id="txInstRow" hidden>${svgIcon('layers')}<span>Parcelas</span><span class="v num" id="txInstV"></span><button class="ib" data-inst="-1" aria-label="Menos parcelas">${svgIcon('minus')}</button><button class="ib" data-inst="1" aria-label="Mais parcelas">${svgIcon('add')}</button></div>`}` : ''}
-    ${inst ? '' : rec ? `<button class="row" id="txRec" style="padding:12px 4px 0"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? ' · pausado' : ''}</span><span class="link" style="font-size:14px">Gerenciar</span></button>`
+         ${!canInst ? '' : `<div class="opt-row inst-row" id="txInstRow" hidden>${svgIcon('layers')}<span>Parcelas</span><span class="v num" id="txInstV"></span><button class="ib" data-inst="-1" aria-label="Menos parcelas">${svgIcon('minus')}</button><button class="ib" data-inst="1" aria-label="Mais parcelas">${svgIcon('add')}</button></div>`}` : ''}
+    ${grp ? `<p class="small muted inst-info">Parcela ${tx.inst[0]} de ${grp.length}${nFut ? ` · ${nFut === 1 ? '1 futura' : nFut + ' futuras'}` : ''}</p>` : rec ? `<button class="row" id="txRec" style="padding:12px 4px 0"><span class="mid small muted">${svgIcon('repeat', 'rep')}${recLabel(rec)}${rec.paused ? ' · pausado' : ''}</span><span class="link" style="font-size:14px">Gerenciar</span></button>`
       : `<button class="opt-row" id="txRepRow">${svgIcon('repeat')}<span>Repetir</span><span class="v" id="txRepV"></span>${CHEV}</button>
          <div class="seg rep-seg" id="txRep" hidden>${FREQS.map(([k, l]) => `<button data-freq="${k}">${l}</button>`).join('')}</div>`}
     <button class="btn primary block save-btn" id="txSave2">${tx && tx.pending ? 'Confirmar' : 'Salvar'}</button>
-    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? 'Pular este' : inst ? 'Excluir compra' : 'Excluir'}</button>` : ''}
+    ${grp && nFut ? `<button class="btn block" id="txEarly" style="margin-top:8px">Antecipar ${nFut === 1 ? 'a parcela futura' : nFut + ' parcelas futuras'}</button>` : ''}
+    ${editing ? `<button class="btn danger block" id="txDel" style="margin-top:8px">${tx.pending ? 'Pular este' : grp ? 'Excluir compra' : 'Excluir'}</button>` : ''}
   `, (sheet, close) => {
         const amt = $('#txAmount', sheet);
     amountField(amt);
@@ -2000,6 +2005,7 @@ function openTxSheet(tx) {
       $$('#txType button', sheet).forEach(b => b.classList.toggle('on', b.dataset.type === type));
       $('#txAmtBox', sheet).className = 'amount-box t-' + type;
       $('#txTitle', sheet).textContent = tx && tx.pending ? 'Previsto'
+        : grp ? 'Editar compra'
         : editing ? (type === 'expense' ? 'Editar gasto' : 'Editar receita')
         : (type === 'expense' ? 'Novo gasto' : 'Nova receita');
       $('#txCats', sheet).innerHTML = catGridHtml(type, catId);
@@ -2093,10 +2099,25 @@ function openTxSheet(tx) {
       let t = tx;
       const wasPending = editing && tx.pending;
       const card = type === 'expense' && payId && cardById(payId);
-      const parts = !editing && card && nInst > 1 ? nInst : 1;
-      if (inst) {
-        tx.amount = cents;
-        for (const g of db.txs) if (g.grp === tx.grp) { g.categoryId = catId; g.note = note; }
+      const parts = canInst && card && nInst > 1 ? nInst : 1;
+      if (grp || (editing && parts > 1)) {
+        // Refaz as parcelas da compra (mantém ids; antecipação só fica se data e número de parcelas não mudaram)
+        const old = grp || [tx], g = grp ? tx.grp : uid();
+        const keepEarly = grp && parts === old.length && date === (tx.buy || old[0].date);
+        const created = old[0].createdAt || Date.now();
+        const at = db.txs.indexOf(old[0]);
+        db.txs = db.txs.filter(x => !old.includes(x));
+        let news;
+        if (parts > 1) {
+          const base = Math.floor(cents / parts), rest = cents - base * parts;
+          news = Array.from({ length: parts }, (_, k) => ({ id: old[k] ? old[k].id : uid(), type, amount: base + (k < rest ? 1 : 0), categoryId: catId, note, grp: g, inst: [k + 1, parts],
+            ...cardFields(card, date, k, keepEarly && old[k].early), createdAt: created }));
+        } else {
+          news = [{ id: tx.id, type, amount: cents, categoryId: catId, date, note, createdAt: created }];
+          if (card) Object.assign(news[0], cardFields(card, date, 0));
+        }
+        db.txs.splice(at < 0 ? db.txs.length : Math.min(at, db.txs.length), 0, ...news);
+        t = news.find(x => x.id === tx.id) || news[0];
       } else if (editing) {
         Object.assign(tx, { type, amount: cents, categoryId: catId, date, note }); delete tx.pending;
         if (card) Object.assign(tx, cardFields(card, date, 0));
@@ -2114,7 +2135,7 @@ function openTxSheet(tx) {
       }
       db.settings.lastCat[type] = catId;
       let made = 0;
-      if (freq !== 'none' && !inst && parts === 1) {
+      if (freq !== 'none' && !grp && parts === 1) {
         const r = { id: uid(), type, amount: cents, categoryId: catId, note, freq, start: date, n: 1, paused: false, createdAt: Date.now() };
         if (card) r.cardId = card.id;
         db.recs.push(r); t.recId = r.id;
@@ -2126,7 +2147,7 @@ function openTxSheet(tx) {
       render();
       const warn = type === 'expense' && budgetAlerts(date.slice(0, 7)).find(a => a.cat.id === catId);
       if (warn) toast(warn.level === 'crit' ? `${warn.cat.name} passou do limite` : `${warn.cat.name}: ${Math.round(warn.pct * 100)}% do limite`);
-      else if (parts > 1) toast(`Compra em ${parts}x no ${card.name}`);
+      else if (parts > 1 && !editing) toast(`Compra em ${parts}x no ${card.name}`);
       else if (freq !== 'none') toast(made ? `Recorrente criado · ${made} para confirmar` : 'Recorrente criado');
       else toast(wasPending ? 'Confirmado' : editing ? 'Lançamento atualizado' : (type === 'expense' ? 'Gasto salvo' : 'Receita salva'));
     };
@@ -2143,12 +2164,14 @@ function openTxSheet(tx) {
 
     const del = $('#txDel', sheet);
     if (del) del.onclick = () => {
-      if (inst) { close(); deleteGroup(tx); return; }
+      if (grp) { close(); askDeleteGroup(tx); return; }
       const idx = db.txs.indexOf(tx);
       if (idx < 0) return;
       db.txs.splice(idx, 1); save(); close(); render();
       toast(tx.pending ? 'Pulado' : 'Lançamento excluído', 'Desfazer', () => { db.txs.splice(idx, 0, tx); save(); render(); });
     };
+    const early = $('#txEarly', sheet);
+    if (early) early.onclick = async () => { close(); await anticipateGroup(tx); };
     getDraft = () => ({ type, catId, freq, payId, nInst, amount: amt.value, date: dIn.value, note: $('#txNote', sheet).value });
   }, () => { if (!editing && !saved && getDraft) txDraft = getDraft(); });
 }
@@ -2462,7 +2485,7 @@ function openGoalEdit(g) {
 // Cartão: { id, name, color, limit (centavos), close (dia do fechamento), due (dia do vencimento), paid: ['AAAA-MM'] }.
 // Nenhum número do cartão é pedido nem guardado.
 // Compra no cartão = lançamento de gasto com cardId, buy (data da compra) e bill ('AAAA-MM', mês em que a fatura vence).
-// Conta no saldo pelo mês da compra: em N parcelas viram N lançamentos (grp, inst [i, N]), a parcela i no mesmo dia, i-1 meses depois.
+// Cada parcela conta no mês da sua data: em N parcelas viram N lançamentos (grp, inst [i, N]), a parcela i no mesmo dia, i-1 meses depois. Antecipada: early.
 const cardById = id => db.cards.find(c => c.id === id);
 const dateIn = (ym, d) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(Math.min(d, new Date(y, m, 0).getDate()))}`; };
 // Fatura de uma compra: a partir do dia do fechamento, vai para a fatura seguinte
@@ -2473,10 +2496,57 @@ function billOf(card, ds) {
 }
 const billClose = (card, ym) => dateIn(card.due > card.close ? ym : shiftMonth(ym, -1), card.close);
 const billDue = (card, ym) => dateIn(ym, card.due);
-const cardFields = (card, buy, k) => ({ cardId: card.id, buy, bill: shiftMonth(billOf(card, buy), k), date: dateIn(shiftMonth(buy.slice(0, 7), k), +buy.slice(8)) });
+// Parcela antecipada (early = dia da antecipação): conta nesse dia e vai para a fatura dele
+const cardFields = (card, buy, k, early) => early ? { cardId: card.id, buy, early, bill: billOf(card, early), date: early }
+  : { cardId: card.id, buy, bill: shiftMonth(billOf(card, buy), k), date: dateIn(shiftMonth(buy.slice(0, 7), k), +buy.slice(8)) };
 // Recalcula as faturas depois de mudar fechamento ou vencimento
 function cardRefresh(card) {
-  for (const t of db.txs) if (t.cardId === card.id) Object.assign(t, cardFields(card, t.buy || t.date, t.inst ? t.inst[0] - 1 : 0));
+  for (const t of db.txs) if (t.cardId === card.id) Object.assign(t, cardFields(card, t.buy || t.date, t.inst ? t.inst[0] - 1 : 0, t.early));
+}
+// Compra parcelada: parcelas em ordem; futura = data depois de hoje
+const grpTxs = g => db.txs.filter(t => t.grp === g).sort((a, b) => a.inst[0] - b.inst[0]);
+const isFut = t => !!t.grp && t.date > todayStr();
+// Antecipar: as parcelas futuras passam para hoje (mês atual e fatura aberta)
+async function anticipateGroup(tx) {
+  const card = cardById(tx.cardId), fut = grpTxs(tx.grp).filter(isFut);
+  if (!card || !fut.length) return false;
+  const tot = fut.reduce((a, t) => a + t.amount, 0), today = todayStr();
+  const ym = billOf(card, today), [y, m] = ym.split('-').map(Number);
+  if (!await confirmSheet(`Antecipar ${fut.length === 1 ? 'a parcela' : fut.length + ' parcelas'}?`, `${money(tot)} entram neste mês e na fatura de ${MONTHS[m - 1]}.`, 'Antecipar')) return false;
+  const before = fut.map(t => ({ ...t }));
+  for (const t of fut) Object.assign(t, cardFields(card, t.buy || t.date, t.inst[0] - 1, today));
+  save(); render();
+  toast(fut.length === 1 ? 'Parcela antecipada' : `${fut.length} parcelas antecipadas`, 'Desfazer', () => {
+    for (const b of before) { const t = db.txs.find(x => x.id === b.id); if (t) { for (const k of Object.keys(t)) delete t[k]; Object.assign(t, b); } }
+    save(); render();
+  });
+  return true;
+}
+// Excluir compra parcelada: se já há parcelas passadas e ainda há futuras, pergunta se tira só as futuras
+function askDeleteGroup(tx) {
+  const all = grpTxs(tx.grp), fut = all.filter(isFut), past = all.length - fut.length;
+  if (!fut.length || !past) return deleteGroup(tx);
+  openSheet(`
+    ${sheetHead('Excluir compra?')}
+    <p class="muted msg">${past === 1 ? '1 parcela já passou' : past + ' parcelas já passaram'} e ${fut.length === 1 ? '1 é futura' : fut.length + ' são futuras'}.</p>
+    <button class="btn primary block save-btn crit" id="dFut">Só ${fut.length === 1 ? 'a futura' : 'as ' + fut.length + ' futuras'}</button>
+    <button class="btn danger block" id="dAll" style="margin-top:8px">Compra inteira</button>
+    <button class="link-btn" data-close>Cancelar</button>`, (sheet, close) => {
+    $('#dFut', sheet).onclick = () => { close(); deleteFuture(tx); };
+    $('#dAll', sheet).onclick = () => { close(); deleteGroup(tx); };
+  });
+}
+// Tira as parcelas futuras; a compra fica com as que já passaram (valor e número de parcelas menores)
+function deleteFuture(tx) {
+  const before = db.txs.map(t => t.grp === tx.grp ? { ...t } : t), fut = grpTxs(tx.grp).filter(isFut);
+  db.txs = db.txs.filter(t => !fut.includes(t));
+  const left = grpTxs(tx.grp);
+  for (const t of left) {
+    if (left.length === 1) { delete t.grp; delete t.inst; }
+    else t.inst = [t.inst[0], left.length];
+  }
+  save(); render();
+  toast(fut.length === 1 ? 'Parcela futura excluída' : `${fut.length} parcelas futuras excluídas`, 'Desfazer', () => { db.txs = before; save(); render(); });
 }
 const billPaid = (card, ym) => (card.paid || []).includes(ym);
 const billTxs = (card, ym) => db.txs.filter(t => t.cardId === card.id && t.bill === ym && !t.pending);
