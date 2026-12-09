@@ -293,14 +293,16 @@
   .ins-go:active { opacity: .6; }
   #insCard h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #insCard { scroll-margin: 90px 0 110px; }
-  .ins-alert { --tone: var(--c-orange); background: color-mix(in srgb, var(--tone) 8%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent), var(--shadow); }
-  .ins-alert.crit { --tone: var(--crit); }
-  .ins-alert h2 { color: var(--tone); }
-  .ins-badge { font-size: 11px; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: var(--tone); color: #fff; }
-  .ins-alert .ins + .ins { border-top-color: color-mix(in srgb, var(--tone) 18%, var(--line)); }
-  #insCard.flash { animation: insFlash 1.2s ease; }
+  /* Aviso de limite: só a linha ganha cor (laranja perto do limite, vermelho quando passou) */
+  .ins.hl { --tone: var(--c-orange); margin: 0 -10px; padding: 10px; width: calc(100% + 20px); border-radius: 12px; background: color-mix(in srgb, var(--tone) 10%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 40%, transparent); }
+  .ins.hl.crit { --tone: var(--crit); }
+  .ins.hl + .ins, .ins + .ins.hl { border-top-color: transparent; }
+  .ins.hl + .ins.hl { margin-top: 6px; }
+  .ins.hl:first-child { padding-top: 10px; }
+  .ins.hl:last-child { padding-bottom: 10px; }
+  .ins.hl.flash { animation: insFlash 1.2s ease; }
   @keyframes insFlash { 0%, 60% { box-shadow: inset 0 0 0 2px var(--tone, var(--crit)), 0 0 0 4px color-mix(in srgb, var(--tone, var(--crit)) 25%, transparent); } }
-  @media (prefers-reduced-motion: reduce) { #insCard.flash { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ins.hl.flash { animation: none; } }
   .ins { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; font-size: 15px; line-height: 1.35; }
   .ins + .ins { border-top: 1px solid var(--line); }
   .ins:first-child { padding-top: 2px; }
@@ -1234,12 +1236,12 @@ function insights(ym) {
   if (ym > cur) return out;
   // 0. Limites que já passaram vêm primeiro
   const ov = overLimits(ym);
-  if (ov.length === 1) out.push({ icon: ov[0].c.icon, tone: 'var(--crit)', cat: ov[0].c.id, html: `<b>${esc(ov[0].c.name)}</b> passou do limite em <b class="num">${money(ov[0].over)}</b>` });
-  else if (ov.length > 1) out.push({ icon: 'target', tone: 'var(--crit)', html: `<b>${ov.length} limites</b> passaram: ${esc(andList(ov.map(o => o.c.name)))}` });
+  if (ov.length === 1) out.push({ icon: ov[0].c.icon, tone: 'var(--crit)', hl: 'crit', cat: ov[0].c.id, html: `<b>${esc(ov[0].c.name)}</b> passou do limite em <b class="num">${money(ov[0].over)}</b>` });
+  else if (ov.length > 1) out.push({ icon: 'target', tone: 'var(--crit)', hl: 'crit', html: `<b>${ov.length} limites</b> passaram: ${esc(andList(ov.map(o => o.c.name)))}` });
   // Perto do limite (80% ou mais) vem logo depois
   const nr = nearLimits(ym);
-  if (nr.length === 1) out.push({ icon: nr[0].c.icon, tone: 'var(--c-orange)', cat: nr[0].c.id, html: `<b>${esc(nr[0].c.name)}</b> já usou <b>${Math.floor(nr[0].pct * 100)}%</b> do limite` });
-  else if (nr.length > 1) out.push({ icon: 'target', tone: 'var(--c-orange)', html: `<b>${nr.length} limites</b> acima de 80%: ${esc(andList(nr.map(o => o.c.name)))}` });
+  if (nr.length === 1) out.push({ icon: nr[0].c.icon, tone: 'var(--c-orange)', hl: 'warn', cat: nr[0].c.id, html: `<b>${esc(nr[0].c.name)}</b> já usou <b>${Math.floor(nr[0].pct * 100)}%</b> do limite` });
+  else if (nr.length > 1) out.push({ icon: 'target', tone: 'var(--c-orange)', hl: 'warn', html: `<b>${nr.length} limites</b> acima de 80%: ${esc(andList(nr.map(o => o.c.name)))}` });
   const isCur = ym === cur;
   const [y, m] = ym.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
@@ -1313,13 +1315,12 @@ function insights(ym) {
 function insightsCard() {
   const list = insights(ui.month);
   if (!list.length) return '';
-  const { lvl } = limitLevel(ui.month);
-  return `<div class="card${lvl ? ` ins-alert ${lvl}` : ''}" id="insCard">
-    <h2>Insights${lvl ? `<span class="ins-badge">${lvl === 'crit' ? 'Limite passou' : 'Perto do limite'}</span>` : ''}</h2>
+  return `<div class="card" id="insCard">
+    <h2>Insights</h2>
     <div class="ins-list">${list.map(i => {
       const tone = i.color ? colorVar(i.color) : i.tone;
       const tag = i.cat ? `button data-cat="${esc(i.cat)}"` : 'div';
-      return `<${tag} class="ins"><span class="ico${i.flip ? ' flip' : ''}" style="background:color-mix(in srgb, ${tone} 16%, transparent);color:${tone}">${svgIcon(i.icon)}</span><span class="ins-t">${i.html}</span></${tag.split(' ')[0]}>`;
+      return `<${tag} class="ins${i.hl ? ` hl ${i.hl}` : ''}"><span class="ico${i.flip ? ' flip' : ''}" style="background:color-mix(in srgb, ${tone} 16%, transparent);color:${tone}">${svgIcon(i.icon)}</span><span class="ins-t">${i.html}</span></${tag.split(' ')[0]}>`;
     }).join('')}</div>
   </div>`;
 }
@@ -1691,7 +1692,7 @@ const BIND = {
     if (gi) gi.onclick = () => {
       const c = $('#insCard', el); if (!c) return;
       c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-      c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+      $$('.ins.hl', c).forEach(r => { r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); });
     };
     const gl = $('#goLogin', el);
     if (gl) gl.onclick = () => gAuth(false);
