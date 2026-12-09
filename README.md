@@ -1,4 +1,4 @@
-# Financias MB
+# Carteira
 
 App pessoal de finanças para iPhone, publicado em https://mcbehnck.github.io/financias/
 
