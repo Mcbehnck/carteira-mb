@@ -1317,7 +1317,7 @@ const VIEWS = {
     const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `<div class="cols"><div class="col">
       <div class="card">
-        <div class="card-h" style="margin-bottom:12px"><h2>Saldo do mês</h2>${insAlert ? `<button class="ins-go" id="goIns" aria-label="${insAlert}: ver insights">${svgIcon('alert')}${svgIcon('down')}</button>` : ''}</div>
+        <div class="card-h" style="margin-bottom:12px"><h2>Saldo do mês</h2>${insAlert && !DESK.matches ? `<button class="ins-go" id="goIns" aria-label="${insAlert}: ver insights">${svgIcon('alert')}${svgIcon('down')}</button>` : ''}</div>
         <div class="balance num ${s.bal < 0 ? 'out' : ''}">${money(s.bal)}</div>
         <div class="io">
           <div><div class="lbl"><i style="background:var(--in)"></i>Entrou</div><div class="val num">${money(s.inc)}</div></div>
