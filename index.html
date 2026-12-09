@@ -426,6 +426,7 @@
   .inst-row .ib svg { width: 16px; height: 16px; color: var(--text); }
   .inst-row .v { margin-right: 6px; }
   .inst-info { margin: 8px 4px 0; }
+  .set-lbl { margin: 14px 2px 6px; }
   .amount-box .cur { display: inline-flex; align-items: center; gap: 1px; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: var(--text-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .amount-box .cur svg { width: 14px; height: 14px; opacity: .55; }
   .amount-box.t-expense .cur { color: var(--out); }
@@ -1250,6 +1251,11 @@ const EN = {
   "{v} na cotação do dia": "{v} at the day’s rate",
   "Valor em US$": "Amount in US$",
   "Cotação": "Rate",
+  "Moeda preferida": "Preferred currency",
+  "Real (R$)": "Real (R$)",
+  "Dólar (US$)": "Dollar (US$)",
+  "Novos lançamentos abrem em dólar": "New transactions open in dollars",
+  "Novos lançamentos abrem em real": "New transactions open in reais",
 };
 // Nomes das categorias que vêm com o app e das prontas
 const CAT_EN = {
@@ -1978,8 +1984,13 @@ ${catBar(r, s, max)}`).join('')}</div>
         <div class="seg ico-seg" id="themeSeg">
           ${[['auto', 'contrast', 'Automático'], ['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro']].map(([k, i, l]) => `<button data-theme="${k}" class="${db.settings.theme === k ? 'on' : ''}" aria-label="${T(l)}">${svgIcon(i)}</button>`).join('')}
         </div>
-        <div class="seg" id="langSeg" style="margin-top:10px" aria-label="${T('Idioma')}">
+        <p class="small muted set-lbl">${T('Idioma')}</p>
+        <div class="seg" id="langSeg" aria-label="${T('Idioma')}">
           ${[['pt', 'Português'], ['en', 'English']].map(([k, l]) => `<button data-lang="${k}" lang="${k}" class="${LANG === k ? 'on' : ''}">${l}</button>`).join('')}
+        </div>
+        <p class="small muted set-lbl">${T('Moeda preferida')}</p>
+        <div class="seg" id="curSeg" aria-label="${T('Moeda preferida')}">
+          ${[['BRL', 'Real (R$)'], ['USD', 'Dólar (US$)']].map(([k, l]) => `<button data-cur="${k}" class="${prefCur() === k ? 'on' : ''}">${T(l)}</button>`).join('')}
         </div>
       </div>
       <div class="card" id="csvCard">
@@ -2275,14 +2286,19 @@ const BIND = {
     $$('#themeSeg button', el).forEach(b => b.onclick = () => {
       db.settings.theme = b.dataset.theme; save(); applyTheme(); render();
     });
+    $$('#curSeg button', el).forEach(b => b.onclick = () => {
+      if (b.dataset.cur === prefCur()) return;
+      db.settings.cur = b.dataset.cur; txDraft = null; save(); render();
+      toast(T(b.dataset.cur === 'USD' ? 'Novos lançamentos abrem em dólar' : 'Novos lançamentos abrem em real'));
+    });
     $$('#langSeg button', el).forEach(b => b.onclick = () => {
       if (b.dataset.lang === LANG) return;
       db.settings.lang = b.dataset.lang; save(); applyLang(); render();
     });
     $('#wipeBtn', el).onclick = async () => {
       if (!await confirmSheet(T('Apagar todos os dados?'), gLinked() ? T('Tudo será apagado do aparelho e do Drive.') : T('Tudo será apagado do aparelho.'), T('Apagar tudo'), true)) return;
-      const lang = db.settings.lang;
-      db = freshData(); if (lang) db.settings.lang = lang; save(); render(); toast(T('Dados apagados'));
+      const { lang, cur } = db.settings;
+      db = freshData(); if (lang) db.settings.lang = lang; if (cur) db.settings.cur = cur; save(); render(); toast(T('Dados apagados'));
     };
   },
 };
@@ -2330,6 +2346,8 @@ function amountField(inp) {
 // Cotação: PTAX do Banco Central, pela API pública Frankfurter (sem chave, sem cookies). É a única chamada de rede
 // desta função e só acontece quando a moeda do lançamento é US$; cada dia fica guardado no aparelho (fin:fx).
 const FX_KEY = 'fin:fx';
+// Moeda preferida (Ajustes): em qual moeda o Novo lançamento já abre. Os totais continuam em real.
+const prefCur = () => db.settings.cur === 'USD' ? 'USD' : 'BRL';
 const FX_API = 'https://api.frankfurter.dev/v2';
 const usdMoney = cents => usdFmt.format((cents || 0) / 100);
 const fxCache = () => { try { return JSON.parse(localStorage.getItem(FX_KEY)) || {}; } catch (e) { return {}; } };
@@ -2402,7 +2420,7 @@ function moneyField(sheet, box, amt, dateIn, start, onChange) {
     extra: () => cur === 'USD' ? { usd: usd(), rate, rateDate: rateDate || dateIn.value || todayStr() } : null,
     state: () => ({ cur, rate, rateDate, manual }),
     dateChanged: () => { if (!manual) load(); },
-    reset: () => { cur = 'BRL'; rate = 0; rateDate = ''; manual = false; asked = ''; paint(); },
+    reset: () => { cur = prefCur(); rate = 0; rateDate = ''; manual = false; asked = ''; paint(); load(); },
   };
 }
 const curBtn = `<button type="button" class="cur"><span>R$</span>${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>'}</button>`;
@@ -2621,7 +2639,7 @@ function openTxSheet(tx) {
   const nFut = grp ? grp.filter(isFut).length : 0;
   // Dólar: valor digitado em US$ e cotação guardada (editando, vem do lançamento; novo, do rascunho)
   const usdStart = grp && grp[0].usd ? { usd: grp.reduce((a, t) => a + (t.usd || 0), 0), rate: grp[0].rate, rateDate: grp[0].rateDate }
-    : tx && tx.usd ? { usd: tx.usd, rate: tx.rate, rateDate: tx.rateDate } : !tx && dr && dr.fx && dr.fx.cur === 'USD' ? { usd: 1, ...dr.fx } : {};
+    : tx && tx.usd ? { usd: tx.usd, rate: tx.rate, rateDate: tx.rateDate } : !tx && dr && dr.fx ? (dr.fx.cur === 'USD' ? { usd: 1, ...dr.fx } : {}) : !tx && prefCur() === 'USD' ? { usd: 1 } : {};
 
   openSheet(`
     ${sheetHead('', editing ? hbSpacer : `<button class="hb" id="txClear" aria-label="${T('Limpar')}">${svgIcon('broom')}</button>`, 'txTitle')}
