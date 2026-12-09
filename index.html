@@ -1907,6 +1907,14 @@ function confirmSheet(title, text, okLabel, danger) {
 
 // Novo lançamento / editar lançamento
 let txDraft = null;   // o que ficou preenchido ao fechar um novo lançamento sem salvar
+// Data inicial do novo lançamento: hoje no mês atual; em outro mês, o mesmo dia de hoje dentro do mês visto
+function defaultTxDate() {
+  const today = todayStr();
+  if (!ui.month || ui.month === today.slice(0, 7)) return today;
+  const [y, m] = ui.month.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return `${ui.month}-${pad(Math.min(Number(today.slice(8, 10)), last))}`;
+}
 function openTxSheet(tx) {
   const editing = !!tx;
   const dr = editing ? null : txDraft;
@@ -1936,7 +1944,7 @@ function openTxSheet(tx) {
     <div class="seg date-seg" id="txDateSeg" ${inst ? 'hidden' : ''}>
       <button data-d="0">Hoje</button>
       <button data-d="1">Ontem</button>
-      <label id="txDateOther">${svgIcon('calendar')}<span>Outra data</span><input type="date" id="txDate" value="${tx ? tx.date : dr ? dr.date : todayStr()}" aria-label="Escolher data"></label>
+      <label id="txDateOther">${svgIcon('calendar')}<span>Outra data</span><input type="date" id="txDate" value="${tx ? tx.date : dr && dr.date && dr.date.slice(0, 7) === ui.month ? dr.date : defaultTxDate()}" aria-label="Escolher data"></label>
     </div>
     <input type="text" id="txNote" placeholder="Nota (opcional)" value="${esc(tx ? tx.note : dr ? dr.note : '')}" maxlength="120">
     ${inst ? `<div class="opt-row">${svgIcon('card')}<span>${esc(instCard ? instCard.name : 'Cartão')}</span><span class="v">Parcela ${inst.inst[0]} de ${inst.inst[1]} · ${shortDay(inst.buy || inst.date)}</span></div>`
@@ -2089,7 +2097,7 @@ function openTxSheet(tx) {
     const clr = $('#txClear', sheet);
     if (clr) clr.onclick = () => {
       txDraft = null; type = 'expense'; catId = defaultCat(type); freq = 'none'; payId = ''; nInst = 1;
-      amt.value = ''; amt.dispatchEvent(new Event('input')); dIn.value = todayStr(); $('#txNote', sheet).value = '';
+      amt.value = ''; amt.dispatchEvent(new Event('input')); dIn.value = defaultTxDate(); $('#txNote', sheet).value = '';
       paintType(); paintDate(); paintFreq(); showRep(false);
       toast('Campos limpos');
     };
