@@ -1256,7 +1256,7 @@ function insights(ym) {
   if (isCur && day >= 3) {
     const budg = db.cats.filter(c => c.type === 'expense' && c.budget > 0 && !goalsC(c));
     const risk = budg.map(c => { const v = cm.get(c.id) || 0; return { c, v, proj: v / day * days }; })
-      .filter(r => r.v > 0 && r.v < r.c.budget * .8 && r.proj > r.c.budget).sort((a, b) => b.proj / b.c.budget - a.proj / a.c.budget)[0];
+      .filter(r => r.v > 0 && r.v < r.c.budget * .8 && r.proj > r.c.budget && !ov.some(o => o.c === r.c) && !nr.some(o => o.c === r.c)).sort((a, b) => b.proj / b.c.budget - a.proj / a.c.budget)[0];
     if (risk) {
       const at = Math.min(days, Math.ceil(risk.c.budget / (risk.v / day)));
       out.push({ icon: risk.c.icon, tone: 'var(--warn)', cat: risk.c.id, html: `No ritmo atual, <b>${esc(risk.c.name)}</b> passa do limite por volta do dia ${at}` });
