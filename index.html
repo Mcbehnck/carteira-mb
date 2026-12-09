@@ -464,8 +464,8 @@
   /* ---------- Computador (tela larga) ----------
      Menu lateral no lugar das abas de baixo, conteúdo em duas colunas e painéis no meio da tela.
      Abaixo de 900 px (celular) nada disso vale. */
-  nav.tabs .brand, nav.tabs .tl, .mstep, .sheet .sx { display: none; }
-  .cols, .col { display: contents; }
+  nav.tabs .brand, nav.tabs .tl, .mstep, .sheet .sx, .dcal { display: none; }
+  .cols, .col, .tx-side { display: contents; }
   @media (min-width: 900px) {
     :root { --side: 232px; }
     #scroller { left: var(--side); padding-bottom: 40px; }
@@ -523,6 +523,27 @@
     .sheet .sx svg { width: 20px; height: 20px; }
 
     .toast { left: calc(50% + var(--side) / 2); bottom: 28px; }
+
+    /* Novo lançamento: duas partes. Esquerda: tipo, valor e opções; direita: categorias e calendário */
+    .sheet:has(.tx-side) { max-width: 880px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(14, auto) 1fr; column-gap: 28px; padding: 18px 26px 24px; }
+    .sheet:has(.tx-side) > * { grid-column: 1; }
+    .sheet:has(.tx-side) > .sheet-h { grid-column: 1 / -1; }
+    .sheet:has(.tx-side) .amount-box { padding: 18px 0 14px; }
+    .sheet:has(.dcal) #txDateSeg { display: none !important; }
+    .sheet .tx-side { display: flex; flex-direction: column; gap: 12px; grid-column: 2; grid-row: 2 / -1; }
+    .tx-side > * { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .fsheet .tx-side .cat-grid { margin: 0; }
+    .dcal { display: block; }
+    .dcal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .dcal-h b { font-size: 15px; font-weight: 600; }
+    .dcal-h b .muted { font-weight: 500; }
+    .dcal-h button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--text-2); }
+    .dcal-h button svg { width: 18px; height: 18px; }
+    .dcal-w, .dcal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+    .dcal-w span { font-size: 12px; font-weight: 600; color: var(--text-2); padding: 2px 0 4px; }
+    .dcal-g button { height: 34px; width: 34px; border-radius: 50%; justify-self: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .dcal-g button.now { color: var(--accent); font-weight: 700; }
+    .dcal-g button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   }
   /* Mouse: realce ao passar por cima */
   @media (min-width: 900px) and (hover: hover) {
@@ -543,6 +564,7 @@
     .cat-btn:hover .ico { filter: brightness(1.06); }
     .btn:hover, .link:hover, .link-btn:hover, .cfm:hover { filter: brightness(1.08); }
     .evo-col:hover { background: var(--card-2); }
+    .dcal-h button:hover, .dcal-g button:not(.on):hover { background: var(--card-2); color: var(--text); }
     .mgrid button:not(.on):hover, .chip:not(.on):hover, .seg button:not(.on):hover { background: color-mix(in srgb, var(--card-2) 70%, var(--card)); }
   }
 </style>
@@ -1810,7 +1832,7 @@ function openTxSheet(tx) {
     ${sheetHead('', editing ? hbSpacer : `<button class="hb" id="txClear" aria-label="Limpar">${svgIcon('broom')}</button>`, 'txTitle')}
     ${inst ? '' : typeSegHtml('txType')}
     <div class="amount-box" id="txAmtBox"><span>R$</span><input id="txAmount" inputmode="numeric" placeholder="0,00" autocomplete="off" value="${tx ? centsToInput(tx.amount) : dr ? esc(dr.amount) : ''}" aria-label="Valor"></div>
-    <div class="cat-grid" id="txCats"></div>
+    <div class="tx-side"><div class="cat-grid" id="txCats"></div>${inst ? '' : '<div class="dcal" id="txCal"></div>'}</div>
     <div class="seg date-seg" id="txDateSeg" ${inst ? 'hidden' : ''}>
       <button data-d="0">Hoje</button>
       <button data-d="1">Ontem</button>
@@ -1871,8 +1893,29 @@ function openTxSheet(tx) {
     // Data: Hoje / Ontem / outra (o campo de data fica invisível por cima do terceiro botão e abre o calendário do iPhone)
     const dIn = $('#txDate', sheet);
     const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    // Computador: calendário sempre aberto ao lado das categorias (no celular fica escondido)
+    const cal = $('#txCal', sheet);
+    let calYm = (dIn.value || todayStr()).slice(0, 7);
+    const paintCal = () => {
+      if (!cal) return;
+      const sel = dIn.value || todayStr(), today = todayStr();
+      const [y, m] = calYm.split('-').map(Number);
+      const first = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate();
+      let days = '';
+      for (let i = 0; i < first; i++) days += '<span></span>';
+      for (let d = 1; d <= n; d++) {
+        const v = `${calYm}-${pad(d)}`;
+        days += `<button data-day="${v}" class="${v === sel ? 'on' : ''} ${v === today ? 'now' : ''}" aria-label="${d} de ${MONTHS[m - 1]}">${d}</button>`;
+      }
+      cal.innerHTML = `<div class="dcal-h"><button data-cm="-1" aria-label="Mês anterior">${svgIcon('left')}</button><b>${cap(MONTHS[m - 1])} <span class="muted">${y}</span></b><button data-cm="1" aria-label="Próximo mês">${svgIcon('right')}</button></div>
+        <div class="dcal-w">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(w => `<span>${w}</span>`).join('')}</div>
+        <div class="dcal-g">${days}</div>`;
+      $$('[data-cm]', cal).forEach(b => b.onclick = () => { calYm = shiftMonth(calYm, +b.dataset.cm); paintCal(); });
+      $$('[data-day]', cal).forEach(b => b.onclick = () => { dIn.value = b.dataset.day; paintDate(); });
+    };
     const paintDate = () => {
       const v = dIn.value || todayStr();
+      calYm = v.slice(0, 7); paintCal();
       const k = v === daysAgo(0) ? '0' : v === daysAgo(1) ? '1' : null;
       $$('#txDateSeg button', sheet).forEach(b => b.classList.toggle('on', b.dataset.d === k));
       const lab = $('#txDateOther', sheet);
