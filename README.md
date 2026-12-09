@@ -1,6 +1,6 @@
 # Carteira
 
-App pessoal de finanças para iPhone, publicado em https://mcbehnck.github.io/financias/
+App pessoal de finanças para iPhone, publicado em https://mcbehnck.github.io/carteira-mb/
 
 - Um arquivo só (`index.html`, HTML + CSS + JS puro, sem build), hospedado no GitHub Pages.
 - Dados ficam no próprio aparelho (`localStorage`). Não há servidor.
