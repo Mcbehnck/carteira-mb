@@ -593,7 +593,7 @@
   // Abertura: some sozinha em ~1,6 s; um toque pula. Sem animação se o iPhone pede menos movimento.
   (function () {
     var sp = document.getElementById('splash');
-    var skip = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]novo/.test(location.search);
+    var skip = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&](novo|compra)/.test(location.search) || /[#&]state=ap-/.test(location.hash);
     function done() { if (sp.parentNode) sp.parentNode.removeChild(sp); }
     if (skip) { done(); return; }
     sp.addEventListener('animationend', function (e) { if (e.target === sp) done(); });
@@ -769,7 +769,8 @@ function dayLabel(ds) {
 function parseAmount(str) {
   let s = String(str || '').trim().replace(/[^\d.,]/g, '');
   if (!s) return 0;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  if (s.includes(',') && s.includes('.') && s.lastIndexOf('.') > s.lastIndexOf(',')) s = s.replace(/,/g, ''); // "1,234.56"
+  else if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   else if ((s.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(s)) s = s.replace(/\./g, ''); // "1.800" = mil e oitocentos
   const v = Math.round(parseFloat(s) * 100);
   return isFinite(v) && v > 0 ? v : 0;
@@ -777,6 +778,163 @@ function parseAmount(str) {
 // Centavos -> "1.234,56" (como aparece no campo de valor)
 const centsToInput = c => { const s = String(Math.max(0, Math.round(c || 0))).padStart(3, '0'); return s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s.slice(-2); };
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/* ---------- Compras do Apple Pay (app Atalhos) ---------- */
+// O iPhone não abre o app da tela inicial por link: a automação do Atalhos abre no Safari
+// .../financias/?compra=1&valor=...&loja=...&cartao=... Essa página só envia a compra para o Drive
+// (um arquivo compra-*.json na pasta oculta do app) e não mexe nos dados. O app, ao sincronizar,
+// transforma cada arquivo num gasto, com categoria sugerida pela loja, e apaga o arquivo.
+const AP_KEY = 'fin:envio';
+const AP_MODE = /[?&]compra=/.test(location.search) || /[#&]state=ap-/.test(location.hash);
+// ap: { token, exp, email, state, lastSilent, queue: [{ id, amount, merchant, card, date }] }
+let ap = (() => { try { return JSON.parse(localStorage.getItem(AP_KEY)) || {}; } catch (e) { return {}; } })();
+const apSave = () => { try { localStorage.setItem(AP_KEY, JSON.stringify(ap)); } catch (e) {} };
+const apTokenOk = () => !!ap.token && ap.exp > Date.now() + 60e3;
+
+function apAuth(silent) {
+  ap.state = 'ap-' + uid();
+  if (silent) ap.lastSilent = Date.now();
+  apSave();
+  const p = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: G_REDIRECT, response_type: 'token', scope: G_SCOPE, include_granted_scopes: 'true', state: ap.state });
+  if (ap.email) p.set('login_hint', ap.email);
+  if (silent) p.set('prompt', 'none');
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p);
+}
+
+function apScreen(title, sub, btn) {
+  let el = $('#apScreen');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'apScreen';
+    el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<span style="width:56px;height:56px;color:var(--accent)">${svgIcon('wallet')}</span>
+    <h2 style="margin:0;font-size:20px;letter-spacing:.04em;text-transform:uppercase">${esc(title)}</h2>
+    ${sub ? `<p class="muted" style="margin:0;max-width:300px;line-height:1.4">${sub}</p>` : ''}
+    ${btn ? `<button class="btn primary save-btn" id="apBtn" style="margin-top:12px;min-width:240px">${esc(btn)}</button>` : ''}`;
+  if (btn) $('#apBtn', el).onclick = () => apAuth(false);
+}
+
+async function apStart() {
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('compra')) {
+    const amount = parseAmount(qs.get('valor'));
+    if (amount) {
+      ap.queue = (ap.queue || []).concat({ id: uid(), amount, merchant: (qs.get('loja') || '').trim().slice(0, 80), card: (qs.get('cartao') || '').trim().slice(0, 80), date: todayStr() });
+      apSave();
+    }
+    history.replaceState(null, '', location.pathname);       // recarregar a página não manda de novo
+    if (!amount && !(ap.queue || []).length) { apScreen('Valor não encontrado', 'O Atalho não mandou o valor da compra. Confira o passo a passo.'); return; }
+  }
+  if (/[#&]state=ap-/.test(location.hash)) {
+    const h = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname);
+    if (ap.state && h.get('state') === ap.state && h.get('access_token')) {
+      ap.token = h.get('access_token');
+      ap.exp = Date.now() + (Number(h.get('expires_in')) || 3600) * 1000;
+      if (!ap.email) try {
+        const u = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + ap.token } })).json();
+        ap.email = u.email || '';
+      } catch (e) {}
+    }
+    delete ap.state; apSave();
+  }
+  const q = (ap.queue || []).slice();
+  if (!q.length) { apScreen('Nada para enviar', 'Pode fechar esta aba.'); return; }
+  if (!navigator.onLine) { apScreen('Sem internet', 'A compra fica guardada aqui e vai na próxima vez que esta página abrir com internet.'); return; }
+  if (!apTokenOk()) {
+    if (ap.email && Date.now() - (ap.lastSilent || 0) > 60e3) { apScreen('Enviando…'); apAuth(true); return; }
+    apScreen('Entrar com Google', 'Para mandar as compras do Apple Pay para a Carteira, entre uma vez neste navegador com a mesma conta Google do app.', 'Entrar com Google');
+    return;
+  }
+  apScreen('Enviando…');
+  try {
+    while (ap.queue.length) {
+      const c = ap.queue[0], b = 'ap' + uid();
+      const meta = { name: 'compra-' + c.id + '.json', parents: ['appDataFolder'], mimeType: 'application/json' };
+      const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(c)}\r\n--${b}--`;
+      const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + ap.token, 'Content-Type': 'multipart/related; boundary=' + b }, body });
+      if (r.status === 401) { ap.token = null; apSave(); return apStart(); }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      ap.queue.shift(); apSave();
+    }
+  } catch (e) { apScreen('Não foi possível enviar', 'A compra ficou guardada e vai na próxima vez que esta página abrir.'); return; }
+  const last = q[q.length - 1];
+  apScreen(q.length > 1 ? q.length + ' compras enviadas' : 'Compra enviada', `${esc(money(last.amount))}${last.merchant ? ' · ' + esc(last.merchant) : ''}<br>Ela aparece na Carteira quando você abrir o app. Pode fechar esta aba.`);
+}
+
+// Categoria pela loja: primeiro a que você usou antes na mesma loja, depois palavras conhecidas
+const AP_WORDS = [
+  ['Mercado', 'mercado supermerc carrefour pao de acucar assai atacad atacadao zaffari hortifruti sams club extra big dia nacional bistek angeloni condor savegnago guanabara prezunic'],
+  ['Café', 'starbucks cafeteria coffee cafe'],
+  ['Alimentação', 'ifood rappi restaurante lanchonete burger mcdonald bk subway pizza padaria outback habib spoleto giraffas madero coco bambu sushi churrascaria bar'],
+  ['Combustível', 'posto shell ipiranga petrobras br mania combustive'],
+  ['Transporte', 'uber 99 cabify metro estacionamento sem parar veloe conectcar estapar'],
+  ['Farmácia', 'drogasil raia droga drogaria farmacia pague menos panvel pacheco'],
+  ['Saúde', 'hospital clinica laboratorio exame dentista'],
+  ['Assinaturas', 'netflix spotify disney hbo max prime video apple com bill icloud youtube deezer globoplay paramount crunchyroll chatgpt openai'],
+  ['Jogos', 'steam playstation xbox nintendo'],
+  ['Lazer', 'cinema cinemark kinoplex ingresso sympla eventim'],
+  ['Academia', 'smart fit smartfit academia bluefit bodytech'],
+  ['Roupas', 'renner riachuelo c&a zara hering centauro nike adidas netshoes'],
+  ['Pets', 'petz cobasi petshop pet'],
+  ['Viagem', 'latam gol azul airbnb booking hotel decolar'],
+  ['Cursos', 'udemy alura coursera'],
+  ['Educação', 'livraria escola faculdade'],
+  ['Compras', 'amazon mercadolivre mercado livre magalu magazine shopee americanas aliexpress shein kabum'],
+];
+function apGuessCat(merchant) {
+  const on = db.cats.filter(c => c.type === 'expense' && catOn(c) && !c.sys);
+  const m = normName(merchant);
+  if (m) {
+    const prev = db.txs.filter(t => t.type === 'expense' && normName(t.note || '') === m && on.some(c => c.id === t.categoryId)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+    if (prev) return prev.categoryId;
+    const words = ' ' + m.replace(/[^a-z0-9&]+/g, ' ') + ' ';
+    for (const [name, keys] of AP_WORDS) {
+      const c = on.find(c => normName(c.name) === normName(name));
+      if (!c) continue;
+      const hit = keys.split(' ').some(k => k.length <= 4 ? words.includes(' ' + k + ' ') : words.includes(k));
+      if (hit) return c.id;
+    }
+  }
+  const outros = on.find(c => normName(c.name) === 'outros');
+  return (outros || on[0] || {}).id || null;
+}
+// Cartão da Carteira da Apple -> cartão cadastrado no app (pelo nome)
+function apGuessCard(name) {
+  const n = normName(name || '');
+  if (!n) return null;
+  return db.cards.find(c => { const k = normName(c.name); return k && (n.includes(k) || k.includes(n)); }) || null;
+}
+async function apImport() {
+  const q = new URLSearchParams({ spaces: 'appDataFolder', q: "name contains 'compra-' and trashed = false", fields: 'files(id,name)', pageSize: '100' });
+  const r = await gFetch(G_API + '?' + q);
+  const files = (r.files || []).filter(f => /^compra-.+\.json$/.test(f.name));
+  if (!files.length) return;
+  const seen = db.settings.apSeen || (db.settings.apSeen = []);
+  const added = [];
+  for (const f of files) {
+    const c = await gFetch(G_API + '/' + f.id + '?alt=media');
+    if (c && c.id && !seen.includes(c.id) && Number.isInteger(c.amount) && c.amount > 0) {
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : todayStr();
+      const catId = apGuessCat(c.merchant);
+      if (catId) {
+        const t = { id: uid(), type: 'expense', amount: c.amount, categoryId: catId, date, note: String(c.merchant || '').slice(0, 80), createdAt: Date.now(), applePay: true };
+        const card = apGuessCard(c.card);
+        if (card) Object.assign(t, cardFields(card, date, 0));
+        db.txs.push(t); added.push(t);
+      }
+      seen.push(c.id);
+    }
+    await fetch(G_API + '/' + f.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + gs.token } }).catch(() => {});
+  }
+  if (seen.length > 300) seen.splice(0, seen.length - 300);
+  if (!added.length) return;
+  save(); render();
+  const t = added[added.length - 1];
+  if (added.length > 1) toast(`${added.length} compras do Apple Pay lançadas`);
+  else toast(`Apple Pay: ${money(t.amount)} em ${(catById(t.categoryId) || fallbackCat).name}`, 'Editar', () => openTxSheet(t));
+}
 
 /* ---------- Google Drive ---------- */
 // Login pelo navegador (OAuth com redirecionamento) e um arquivo na pasta oculta do app no Drive (drive.appdata).
@@ -884,6 +1042,7 @@ async function gSync() {
         else gSkipConflict = true;
       }
     } else if (gs.dirty || !meta) await gUpload(meta && meta.id);
+    await apImport();
     if (!gs.dirty) gs.at = Date.now();
   } catch (e) {
     if (e.auth) gs.needLogin = true; else gs.err = true;
@@ -2818,7 +2977,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 (function () {
   let seen = false;
   try { seen = !!localStorage.getItem(TOUR_KEY); } catch (e) {}
-  if (seen || new URLSearchParams(location.search).has('novo') || /[#&]state=/.test(location.hash)) return;
+  if (seen || AP_MODE || new URLSearchParams(location.search).has('novo') || /[#&]state=/.test(location.hash)) return;
   if (db.txs.length || gLinked()) { try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {} return; }
   openTour();
 })();
@@ -2827,6 +2986,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // O login do navegador dura ~1 h; depois disso o app renova sozinho passando rápido pelo Google.
 const gSilentOk = () => navigator.onLine && Date.now() - (gs.lastSilent || 0) > 10 * 60e3;
 (function gStart() {
+  if (AP_MODE) { apStart(); return; }
   const back = gHandleReturn();
   if (back === 'ok') { gAfterLogin(); return; }
   if (back && !gs.email && back !== 'access_denied') toast('Não foi possível entrar');
@@ -2836,7 +2996,7 @@ const gSilentOk = () => navigator.onLine && Date.now() - (gs.lastSilent || 0) > 
   else { gs.needLogin = true; gsSave(); render(); }
 })();
 document.addEventListener('visibilitychange', () => {
-  if (!gLinked()) return;
+  if (!gLinked() || AP_MODE) return;
   if (document.visibilityState === 'hidden') { if (gs.dirty && gTokenOk()) gSync(); return; }
   if (gTokenOk()) gSync();
   else if (!sheetStack && gSilentOk()) gAuth(true);
