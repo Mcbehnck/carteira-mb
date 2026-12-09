@@ -417,6 +417,8 @@
   .pay-seg { margin-top: 8px; }
   .pay-seg button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ccard .bud-top .v { font-weight: 600; white-space: nowrap; }
+  .ccard .ccv { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+  .ccard .ccv .small { font-size: 12px; }
   .bill-tot { text-align: center; font-size: 34px; font-weight: 700; margin: 10px 0 2px; }
   .bill-st { text-align: center; margin: 0 0 6px; }
   .tag-st { display: inline-block; padding: 1px 8px; border-radius: 10px; font-weight: 600; font-size: 12px; margin-right: 4px; background: var(--card-2); color: var(--text); }
@@ -1719,7 +1721,7 @@ const BIND = {
     $$('[data-bud]', el).forEach(b => b.onclick = () => openBudgetSheet(catById(b.dataset.bud)));
     $$('[data-goal]', el).forEach(b => b.onclick = () => openGoalSheet(goalById(b.dataset.goal)));
     $('#newGoal', el).onclick = () => openGoalEdit(null);
-    $$('[data-card]', el).forEach(b => b.onclick = () => openCardSheet(cardById(b.dataset.card)));
+    $$('[data-card]', el).forEach(b => b.onclick = () => openCardSheet(cardById(b.dataset.card), ui.month));
     $('#newCard', el).onclick = () => openCardEdit(null);
   },
   ajustes(el) {
@@ -2589,15 +2591,22 @@ function cardFocusBill(card) {
   if ((ps === 'closed' || ps === 'late') && billTotal(card, prev) > 0) return prev;
   return cur;
 }
+// Linha do cartão na aba Orçamento: acompanha o mês escolhido no topo.
+// Valor grande = compras no cartão que contam nesse mês (o mesmo que entra nos limites e no saldo);
+// embaixo, a fatura que vence nesse mês. O limite livre é o de hoje, então só aparece no mês atual.
+const cardMonthSpent = (card, ym) => db.txs.reduce((a, t) => a + (t.cardId === card.id && !t.pending && t.date.slice(0, 7) === ym ? (t.type === 'income' ? -t.amount : t.amount) : 0), 0);
 function cardRow(c) {
-  const ym = cardFocusBill(c), st = billState(c, ym), tot = billTotal(c, ym), used = cardUsed(c);
+  const ym = ui.month, st = billState(c, ym), tot = billTotal(c, ym), spent = cardMonthSpent(c, ym), used = cardUsed(c);
   const free = c.limit - used, pct = c.limit ? Math.min(100, Math.max(0, used / c.limit * 100)) : 0;
-  const tone = st === 'late' ? 'var(--crit)' : st === 'closed' ? 'var(--warn)' : '';
+  const tone = tot > 0 && st === 'late' ? 'var(--crit)' : tot > 0 && st === 'closed' ? 'var(--warn)' : '';
+  const mon = MONTHS_SHORT[+ym.slice(5) - 1];
+  const bill = tot > 0 || st === 'paid' ? `Fatura ${money(tot)} · ${st === 'paid' ? 'paga' : st === 'open' ? 'aberta' : st === 'closed' ? 'vence ' + shortDay(billDue(c, ym)) : 'vencida'}` : 'Sem fatura neste mês';
+  const now = ym === todayStr().slice(0, 7);
   return `<button class="bud ccard" data-card="${c.id}">
     <div class="bud-top">${cardIco(c)}
-      <span class="mid"><div class="n">${esc(c.name)}</div><div class="s"${tone ? ` style="color:${tone}"` : ''}>Fatura ${BILL_STATE[st].toLowerCase()} · vence ${shortDay(billDue(c, ym))}</div></span>
-      <span class="num v">${money(tot)}</span></div>
-    ${c.limit ? `<div class="bud-track"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${free < 0 ? 'var(--crit)' : colorVar(c.color)}"></div></div>
+      <span class="mid"><div class="n">${esc(c.name)}</div><div class="s"${tone ? ` style="color:${tone}"` : ''}><span class="num">${bill}</span></div></span>
+      <span class="ccv"><span class="num v">${money(spent)}</span><span class="small muted">gasto em ${mon}</span></span></div>
+    ${c.limit && now ? `<div class="bud-track"><div class="bud-fill" style="width:${pct.toFixed(1)}%;background:${free < 0 ? 'var(--crit)' : colorVar(c.color)}"></div></div>
     <div class="small muted goal-sub"><span class="num">${free < 0 ? `${money(-free)} acima do limite` : `${money(free)} livre`}</span><span class="num">de ${money(c.limit)}</span></div>` : ''}
   </button>`;
 }
