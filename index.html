@@ -282,6 +282,16 @@
   .evo-col.on .evo-m { color: var(--text); font-weight: 600; }
   .evo-s { font-size: 11px; color: var(--text-2); }
   .evo-s.out { color: var(--out); }
+  .ins-list { display: flex; flex-direction: column; }
+  .ins { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; font-size: 15px; line-height: 1.35; }
+  .ins + .ins { border-top: 1px solid var(--line); }
+  .ins:first-child { padding-top: 2px; }
+  .ins:last-child { padding-bottom: 0; }
+  button.ins:active { opacity: .6; }
+  .ins .ico { width: 34px; height: 34px; }
+  .ins .ico svg { width: 18px; height: 18px; }
+  .ins .ico.flip svg { transform: scaleY(-1); }
+  .ins b { font-weight: 600; }
   .goal { display: block; width: 100%; text-align: left; padding: 10px 0 12px; }
   .goal + .goal { border-top: 1px solid var(--line); }
   .goal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
@@ -1171,6 +1181,96 @@ function evoCard() {
   </div>`;
 }
 
+// Insights: frases curtas geradas com os dados do próprio usuário para o mês escolhido (no máximo 4)
+const INS_N = 4;
+const pctTxt = x => `${Math.round(Math.abs(x) * 100)}%`;
+function insights(ym) {
+  const out = [];
+  const today = todayStr(), cur = today.slice(0, 7);
+  if (ym > cur) return out;
+  const isCur = ym === cur;
+  const [y, m] = ym.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const day = isCur ? +today.slice(8) : days;
+  const prev = shiftMonth(ym, -1), [, pm] = prev.split('-').map(Number), prevName = MONTHS[pm - 1];
+  const pDays = new Date(+prev.slice(0, 4), pm, 0).getDate();
+  // No mês atual compara só até o mesmo dia do mês anterior, para ser justo
+  const upTo = (key, lim) => db.txs.filter(t => !t.pending && t.date.slice(0, 7) === key && +t.date.slice(8) <= lim);
+  const txs = upTo(ym, day), ptx = upTo(prev, isCur ? Math.min(day, pDays) : pDays);
+  const goalsC = c => c && c.sys === 'goals';
+  const byCat = list => { const mp = new Map(); for (const t of list) if (t.type === 'expense' && !goalsC(catById(t.categoryId))) mp.set(t.categoryId, (mp.get(t.categoryId) || 0) + t.amount); return mp; };
+  const s = sums(txs), p = sums(ptx);
+  const cm = byCat(txs), pmap = byCat(ptx);
+  const when = isCur ? `que até o dia ${day} de ${prevName}` : `que em ${prevName}`;
+  const spent = [...cm.values()].reduce((a, v) => a + v, 0), pSpent = [...pmap.values()].reduce((a, v) => a + v, 0);
+
+  // 1. Ritmo do mês contra os limites (só no mês atual, a partir do 3º dia)
+  if (isCur && day >= 3) {
+    const budg = db.cats.filter(c => c.type === 'expense' && c.budget > 0 && !goalsC(c));
+    const risk = budg.map(c => { const v = cm.get(c.id) || 0; return { c, v, proj: v / day * days }; })
+      .filter(r => r.v > 0 && r.v <= r.c.budget && r.proj > r.c.budget).sort((a, b) => b.proj / b.c.budget - a.proj / a.c.budget)[0];
+    if (risk) {
+      const at = Math.min(days, Math.ceil(risk.c.budget / (risk.v / day)));
+      out.push({ icon: risk.c.icon, tone: 'var(--warn)', cat: risk.c.id, html: `No ritmo atual, <b>${esc(risk.c.name)}</b> passa do limite por volta do dia ${at}` });
+    } else if (budg.length) {
+      const tot = budg.reduce((a, c) => a + c.budget, 0), used = budg.reduce((a, c) => a + (cm.get(c.id) || 0), 0);
+      const proj = used / day * days;
+      if (used > 0 && proj <= tot) out.push({ icon: 'target', tone: 'var(--in)', html: `Gastos no ritmo certo: previsão de <b class="num">${money(proj)}</b> para ${money(tot)} de limite` });
+    }
+  }
+  // 2. Comparação com o mês anterior
+  if (spent > 0 && pSpent > 0) {
+    const d = (spent - pSpent) / pSpent;
+    if (Math.abs(d) >= .05) {
+      out.push({ icon: 'trend', tone: d > 0 ? 'var(--out)' : 'var(--in)', flip: d < 0, html: `Você gastou <b>${pctTxt(d)} ${d > 0 ? 'a mais' : 'a menos'}</b> ${when}` });
+    } else out.push({ icon: 'trend', tone: 'var(--accent)', html: `Gastos parecidos com ${isCur ? `o mesmo período de ${prevName}` : prevName}` });
+  }
+  // 3. Categoria que mais cresceu (ou mais caiu) em relação ao mês anterior
+  if (pSpent > 0) {
+    const ch = [...new Set([...cm.keys(), ...pmap.keys()])].map(id => ({ id, d: (cm.get(id) || 0) - (pmap.get(id) || 0), p: pmap.get(id) || 0 }));
+    const up = ch.filter(r => r.d >= 2000 && (!r.p || r.d / r.p >= .2)).sort((a, b) => b.d - a.d)[0];
+    const down = ch.filter(r => r.d <= -2000 && -r.d / r.p >= .2).sort((a, b) => a.d - b.d)[0];
+    const r = up || down;
+    if (r) {
+      const c = catById(r.id) || fallbackCat;
+      out.push({ icon: c.icon, color: c.color, cat: r.id, html: `<b>${esc(c.name)}</b>: <span class="num ${r.d > 0 ? 'out' : 'in'}">${money(Math.abs(r.d))} ${r.d > 0 ? 'a mais' : 'a menos'}</span> ${when}` });
+    }
+  }
+  // 4. Quanto sobrou do que entrou
+  if (s.inc > 0 && (s.exp > 0 || !isCur)) {
+    const r = s.bal / s.inc;
+    out.push(s.bal >= 0
+      ? { icon: 'wallet', tone: 'var(--in)', html: `Sobrou <b>${pctTxt(r)}</b> do que entrou${isCur ? ' até agora' : ''}` }
+      : { icon: 'wallet', tone: 'var(--out)', html: `Saiu <b class="num">${money(-s.bal)}</b> a mais do que entrou` });
+  }
+  // 5. Meta com prazo mais perto (só no mês atual)
+  if (isCur) {
+    const g = (db.goals || []).filter(g => g.due && goalMonthsLeft(g) > 0 && goalSaved(g) < g.target).sort((a, b) => a.due.localeCompare(b.due))[0];
+    if (g) {
+      const inMonth = db.txs.reduce((a, t) => a + (t.goalId === g.id && !t.pending && t.date.slice(0, 7) === ym ? (t.type === 'income' ? -t.amount : t.amount) : 0), 0);
+      const need = Math.ceil((g.target - goalSaved(g) + inMonth) / goalMonthsLeft(g));
+      out.push(inMonth >= need
+        ? { icon: 'target', tone: 'var(--in)', html: `<b>${esc(g.name)}</b>: parte do mês já guardada` }
+        : { icon: 'target', tone: 'var(--accent)', html: `<b>${esc(g.name)}</b>: guarde <b class="num">${money(need - inMonth)}</b> este mês para chegar no prazo` });
+    }
+  }
+  // 6. Média por dia (quando sobra espaço)
+  if (spent > 0 && day >= 3) out.push({ icon: 'calendar', tone: 'var(--accent)', html: `Média de <b class="num">${money(Math.round(spent / day))}</b> de gastos por dia` });
+  return out.slice(0, INS_N);
+}
+function insightsCard() {
+  const list = insights(ui.month);
+  if (!list.length) return '';
+  return `<div class="card" id="insCard">
+    <h2>Insights</h2>
+    <div class="ins-list">${list.map(i => {
+      const tone = i.color ? colorVar(i.color) : i.tone;
+      const tag = i.cat ? `button data-cat="${esc(i.cat)}"` : 'div';
+      return `<${tag} class="ins"><span class="ico${i.flip ? ' flip' : ''}" style="background:color-mix(in srgb, ${tone} 16%, transparent);color:${tone}">${svgIcon(i.icon)}</span><span class="ins-t">${i.html}</span></${tag.split(' ')[0]}>`;
+    }).join('')}</div>
+  </div>`;
+}
+
 const VIEWS = {
   resumo() {
     const txs = monthTxs(ui.month);
@@ -1196,7 +1296,7 @@ const VIEWS = {
       ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 previsto para confirmar' : `${pend.length} previstos para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
       ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">Login do Google expirou<br><button class="act" id="goLogin" style="color:var(--accent-ink)">Entrar</button></div></div>` : ''}
       ${backupDue ? `<div class="alerts"><div class="alert">Último backup há mais de 30 dias<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
-      ${DESK.matches ? evoCard() : ''}
+      ${DESK.matches ? evoCard() + insightsCard() : ''}
       </div><div class="col">
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
@@ -1211,7 +1311,7 @@ ${catBar(r, s, max)}`).join('')}</div>
             <div class="track"><div class="fill" style="width:${(r.v / incMax * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
           </button>`).join('')}</div>
       </div>` : ''}
-      ${DESK.matches ? '' : evoCard()}
+      ${DESK.matches ? '' : evoCard() + insightsCard()}
       </div></div>`;
   },
 
