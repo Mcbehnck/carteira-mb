@@ -283,7 +283,8 @@
   .evo-s { font-size: 11px; color: var(--text-2); }
   .evo-s.out { color: var(--out); }
   .ins-list { display: flex; flex-direction: column; }
-  .ins-go { display: inline-flex; align-items: center; gap: 1px; height: 28px; padding: 0 6px 0 8px; margin: -6px -4px 0 0; border-radius: 999px; color: var(--c-orange); background: color-mix(in srgb, var(--c-orange) 15%, transparent); }
+  .ins-go { display: inline-flex; align-items: center; gap: 1px; height: 28px; padding: 0 6px 0 8px; margin: -6px -4px 0 0; border-radius: 999px; --tone: var(--c-orange); color: var(--tone); background: color-mix(in srgb, var(--tone) 15%, transparent); }
+  .ins-go.crit { --tone: var(--crit); }
   .ins-go svg { width: 16px; height: 16px; }
   .ins-go svg:last-child { width: 14px; height: 14px; animation: insNudge 1.6s ease-in-out infinite; }
   @keyframes insNudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(2px); } }
@@ -291,12 +292,13 @@
   .ins-go:active { opacity: .6; }
   #insCard h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #insCard { scroll-margin: 90px 0 110px; }
-  .ins-alert { background: color-mix(in srgb, var(--crit) 8%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--crit) 45%, transparent), var(--shadow); }
-  .ins-alert h2 { color: var(--crit); }
-  .ins-badge { font-size: 11px; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: var(--crit); color: #fff; }
-  .ins-alert .ins + .ins { border-top-color: color-mix(in srgb, var(--crit) 18%, var(--line)); }
+  .ins-alert { --tone: var(--c-orange); background: color-mix(in srgb, var(--tone) 8%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent), var(--shadow); }
+  .ins-alert.crit { --tone: var(--crit); }
+  .ins-alert h2 { color: var(--tone); }
+  .ins-badge { font-size: 11px; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: var(--tone); color: #fff; }
+  .ins-alert .ins + .ins { border-top-color: color-mix(in srgb, var(--tone) 18%, var(--line)); }
   #insCard.flash { animation: insFlash 1.2s ease; }
-  @keyframes insFlash { 0%, 60% { box-shadow: inset 0 0 0 2px var(--crit), 0 0 0 4px color-mix(in srgb, var(--crit) 25%, transparent); } }
+  @keyframes insFlash { 0%, 60% { box-shadow: inset 0 0 0 2px var(--tone, var(--crit)), 0 0 0 4px color-mix(in srgb, var(--tone, var(--crit)) 25%, transparent); } }
   @media (prefers-reduced-motion: reduce) { #insCard.flash { animation: none; } }
   .ins { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; font-size: 15px; line-height: 1.35; }
   .ins + .ins { border-top: 1px solid var(--line); }
@@ -1202,6 +1204,20 @@ function evoCard() {
 const INS_N = 4;
 const pctTxt = x => `${Math.round(Math.abs(x) * 100)}%`;
 // Categorias que passaram do limite no mês (mesma conta dos anéis do Resumo)
+// Perto do limite: a partir de 80% (mesmo critério da cor das barras), sem ter passado
+function nearLimits(ym) {
+  const byCat = expenseByCat(ym);
+  return db.cats.filter(c => c.type === 'expense' && c.budget > 0 && c.sys !== 'goals' && (byCat.get(c.id) || 0) >= c.budget * .8 && (byCat.get(c.id) || 0) <= c.budget)
+    .map(c => ({ c, pct: (byCat.get(c.id) || 0) / c.budget })).sort((a, b) => b.pct - a.pct);
+}
+// Nível do alerta do mês: 'crit' (algum limite passou), 'warn' (algum em 80% ou mais) ou ''
+function limitLevel(ym) {
+  if (ym > todayStr().slice(0, 7)) return { lvl: '' };
+  const ov = overLimits(ym), nr = nearLimits(ym);
+  if (ov.length) return { lvl: 'crit', label: ov.length === 1 ? `${ov[0].c.name} passou do limite` : `${ov.length} limites passaram` };
+  if (nr.length) return { lvl: 'warn', label: nr.length === 1 ? `${nr[0].c.name} chegou a ${Math.floor(nr[0].pct * 100)}% do limite` : `${nr.length} limites acima de 80%` };
+  return { lvl: '' };
+}
 function overLimits(ym) {
   const byCat = expenseByCat(ym);
   return db.cats.filter(c => c.type === 'expense' && c.budget > 0 && c.sys !== 'goals' && (byCat.get(c.id) || 0) > c.budget)
@@ -1214,8 +1230,12 @@ function insights(ym) {
   if (ym > cur) return out;
   // 0. Limites que já passaram vêm primeiro
   const ov = overLimits(ym);
-  if (ov.length === 1) out.push({ icon: ov[0].c.icon, tone: 'var(--crit)', cat: ov[0].c.id, alert: true, html: `<b>${esc(ov[0].c.name)}</b> passou do limite em <b class="num">${money(ov[0].over)}</b>` });
-  else if (ov.length > 1) out.push({ icon: 'target', tone: 'var(--crit)', alert: true, html: `<b>${ov.length} limites</b> passaram: ${esc(andList(ov.map(o => o.c.name)))}` });
+  if (ov.length === 1) out.push({ icon: ov[0].c.icon, tone: 'var(--crit)', cat: ov[0].c.id, html: `<b>${esc(ov[0].c.name)}</b> passou do limite em <b class="num">${money(ov[0].over)}</b>` });
+  else if (ov.length > 1) out.push({ icon: 'target', tone: 'var(--crit)', html: `<b>${ov.length} limites</b> passaram: ${esc(andList(ov.map(o => o.c.name)))}` });
+  // Perto do limite (80% ou mais) vem logo depois
+  const nr = nearLimits(ym);
+  if (nr.length === 1) out.push({ icon: nr[0].c.icon, tone: 'var(--c-orange)', cat: nr[0].c.id, html: `<b>${esc(nr[0].c.name)}</b> já usou <b>${Math.floor(nr[0].pct * 100)}%</b> do limite` });
+  else if (nr.length > 1) out.push({ icon: 'target', tone: 'var(--c-orange)', html: `<b>${nr.length} limites</b> acima de 80%: ${esc(andList(nr.map(o => o.c.name)))}` });
   const isCur = ym === cur;
   const [y, m] = ym.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
@@ -1236,7 +1256,7 @@ function insights(ym) {
   if (isCur && day >= 3) {
     const budg = db.cats.filter(c => c.type === 'expense' && c.budget > 0 && !goalsC(c));
     const risk = budg.map(c => { const v = cm.get(c.id) || 0; return { c, v, proj: v / day * days }; })
-      .filter(r => r.v > 0 && r.v <= r.c.budget && r.proj > r.c.budget).sort((a, b) => b.proj / b.c.budget - a.proj / a.c.budget)[0];
+      .filter(r => r.v > 0 && r.v < r.c.budget * .8 && r.proj > r.c.budget).sort((a, b) => b.proj / b.c.budget - a.proj / a.c.budget)[0];
     if (risk) {
       const at = Math.min(days, Math.ceil(risk.c.budget / (risk.v / day)));
       out.push({ icon: risk.c.icon, tone: 'var(--warn)', cat: risk.c.id, html: `No ritmo atual, <b>${esc(risk.c.name)}</b> passa do limite por volta do dia ${at}` });
@@ -1289,9 +1309,9 @@ function insights(ym) {
 function insightsCard() {
   const list = insights(ui.month);
   if (!list.length) return '';
-  const alert = list.some(i => i.alert);
-  return `<div class="card${alert ? ' ins-alert' : ''}" id="insCard">
-    <h2>Insights${alert ? `<span class="ins-badge">Limite passou</span>` : ''}</h2>
+  const { lvl } = limitLevel(ui.month);
+  return `<div class="card${lvl ? ` ins-alert ${lvl}` : ''}" id="insCard">
+    <h2>Insights${lvl ? `<span class="ins-badge">${lvl === 'crit' ? 'Limite passou' : 'Perto do limite'}</span>` : ''}</h2>
     <div class="ins-list">${list.map(i => {
       const tone = i.color ? colorVar(i.color) : i.tone;
       const tag = i.cat ? `button data-cat="${esc(i.cat)}"` : 'div';
@@ -1312,12 +1332,11 @@ const VIEWS = {
     const inc = [...incMap.entries()].map(([id, v]) => ({ cat: catById(id) || fallbackCat, id, v })).sort((a, b) => b.v - a.v);
     const incTot = inc.reduce((a, r) => a + r.v, 0);
     const pend = db.txs.filter(t => t.pending).sort((a, b) => a.date.localeCompare(b.date));
-    const ovl = ui.month <= todayStr().slice(0, 7) ? overLimits(ui.month) : [];
-    const insAlert = ovl.length === 1 ? `${esc(ovl[0].c.name)} passou do limite` : ovl.length ? `${ovl.length} limites passaram` : '';
+    const lim = limitLevel(ui.month), insAlert = lim.lvl ? esc(lim.label) : '';
     const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
     return `<div class="cols"><div class="col">
       <div class="card">
-        <div class="card-h" style="margin-bottom:12px"><h2>Saldo do mês</h2>${insAlert && !DESK.matches ? `<button class="ins-go" id="goIns" aria-label="${insAlert}: ver insights">${svgIcon('alert')}${svgIcon('down')}</button>` : ''}</div>
+        <div class="card-h" style="margin-bottom:12px"><h2>Saldo do mês</h2>${insAlert && !DESK.matches ? `<button class="ins-go ${lim.lvl}" id="goIns" aria-label="${insAlert}: ver insights">${svgIcon('alert')}${svgIcon('down')}</button>` : ''}</div>
         <div class="balance num ${s.bal < 0 ? 'out' : ''}">${money(s.bal)}</div>
         <div class="io">
           <div><div class="lbl"><i style="background:var(--in)"></i>Entrou</div><div class="val num">${money(s.inc)}</div></div>
