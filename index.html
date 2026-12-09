@@ -320,7 +320,7 @@
   nav.tabs button { display: flex; align-items: center; justify-content: center; height: 44px; color: var(--text-2); }
   nav.tabs button svg { width: 24px; height: 24px; }
   nav.tabs button.on { color: var(--accent); }
-  nav.tabs .add span { width: 52px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+  nav.tabs .add span:not(.tl) { width: 52px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
   nav.tabs .add svg { width: 20px; height: 20px; }
   nav.tabs .add:active span { opacity: .8; }
 
@@ -460,6 +460,91 @@
   }
   @keyframes spBump { 0% { transform: none; } 40% { transform: scale(1.06, .93); } 100% { transform: none; } }
   @keyframes spOut { to { opacity: 0; visibility: hidden; } }
+
+  /* ---------- Computador (tela larga) ----------
+     Menu lateral no lugar das abas de baixo, conteúdo em duas colunas e painéis no meio da tela.
+     Abaixo de 900 px (celular) nada disso vale. */
+  nav.tabs .brand, nav.tabs .tl, .mstep, .sheet .sx { display: none; }
+  .cols, .col { display: contents; }
+  @media (min-width: 900px) {
+    :root { --side: 232px; }
+    #scroller { left: var(--side); padding-bottom: 40px; }
+
+    nav.tabs {
+      top: 0; right: auto; width: var(--side);
+      display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+      background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none;
+      border-top: 0; border-right: 1px solid var(--line);
+      padding: 22px 14px;
+    }
+    nav.tabs .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 22px; font-size: 17px; font-weight: 700; letter-spacing: .01em; color: var(--text); }
+    nav.tabs .brand svg { width: 26px; height: 26px; color: var(--accent); }
+    nav.tabs button { justify-content: flex-start; gap: 12px; height: 42px; padding: 0 12px; border-radius: 10px; font-size: 15px; font-weight: 500; }
+    nav.tabs button svg { width: 20px; height: 20px; flex: none; }
+    nav.tabs .tl { display: inline; }
+    nav.tabs button.on { background: color-mix(in srgb, var(--accent) 12%, var(--card)); color: var(--accent); font-weight: 600; }
+    nav.tabs .brand { order: -2; }
+    nav.tabs .add { order: -1; justify-content: center; gap: 8px; height: 44px; margin-bottom: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    nav.tabs .add span:not(.tl) { width: auto; height: auto; background: none; border-radius: 0; }
+    nav.tabs .add svg { width: 18px; height: 18px; }
+
+    /* Cabeçalho: título à esquerda, mês à direita com setas */
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1120px; margin: 0 auto; padding: 26px 32px 14px; }
+    .h-row { justify-content: flex-start; }
+    h1 { font-size: 20px; text-align: left; }
+    .months { margin-top: 0; gap: 6px; }
+    .months .cur { width: 180px; height: 40px; line-height: 40px; font-size: 15px; cursor: pointer; }
+    .mstep { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); color: var(--text-2); }
+    .mstep svg { width: 20px; height: 20px; }
+
+    main { max-width: 1120px; padding: 4px 32px 24px; }
+    body[data-tab="lista"] header, body[data-tab="lista"] main { max-width: 820px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .col { display: block; min-width: 0; }
+    .card { padding: 20px; margin-bottom: 20px; }
+    .rec-sw { margin: 0 -20px; }
+    .rec-sw .row { padding: 12px 20px; }
+    .rec-sw + .rec-sw .sw-fg::before { left: 20px; right: 20px; }
+    main .cat-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+    .evo-bars { height: 150px; }
+    .evo-bars i { width: 14px; }
+
+    /* Painéis: janela no meio da tela, com X para fechar (Esc também fecha) */
+    .overlay { align-items: center; padding: 32px 32px 32px calc(var(--side) + 32px); }
+    .overlay.show { background: rgba(0,0,0,.28); }
+    .sheet { position: relative; max-width: 460px; max-height: calc(100vh - 64px); border-radius: 20px; border: 1px solid var(--line);
+      padding: 18px 22px 22px; transform: translateY(12px) scale(.97); opacity: 0;
+      transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+    .overlay.show .sheet { opacity: 1; }
+    .overlay.closing { transition: background-color .2s ease; }
+    .overlay.closing .sheet { transition: transform .2s ease, opacity .2s ease; }
+    .sheet .grip { display: none; }
+    .sheet .sx { display: grid; place-items: center; position: absolute; top: 18px; left: 22px; z-index: 2; width: 40px; height: 40px; border-radius: 10px; color: var(--text-2); }
+    .sheet .sx svg { width: 20px; height: 20px; }
+
+    .toast { left: calc(50% + var(--side) / 2); bottom: 28px; }
+  }
+  /* Mouse: realce ao passar por cima */
+  @media (min-width: 900px) and (hover: hover) {
+    /* Lixeira: aparece ao passar o mouse na linha (arrastar continua funcionando) */
+    .sw-fg { padding-right: 44px; }
+    .sw .sw-del { width: 44px; z-index: 1; color: var(--crit); border-radius: 10px; }
+    .sw.act { background: none; }
+    .sw.act .sw-del { visibility: hidden; }
+    .sw:hover .sw-del { visibility: visible; }
+    .sw .sw-del:hover { background: color-mix(in srgb, var(--crit) 12%, transparent); }
+    .sw .sw-del svg { width: 18px; height: 18px; }
+
+    nav.tabs button:not(.on):not(.add):hover { background: var(--card-2); color: var(--text); }
+    nav.tabs .add:hover { filter: brightness(1.08); }
+    .tx:hover, .tx-in:hover, .bar-row:hover, .row:hover, .bud:hover, .goal:hover, .bill-it:hover { background: color-mix(in srgb, var(--card-2) 55%, transparent); }
+    .bar-row, .row, .goal { border-radius: 10px; }
+    .mstep:hover, .months .cur:hover, .sheet .sx:hover, .fsheet .sheet-h .hb:hover, .fbtn:hover, .stepper .hb:hover { background: var(--card-2); color: var(--text); }
+    .cat-btn:hover .ico { filter: brightness(1.06); }
+    .btn:hover, .link:hover, .link-btn:hover, .cfm:hover { filter: brightness(1.08); }
+    .evo-col:hover { background: var(--card-2); }
+    .mgrid button:not(.on):hover, .chip:not(.on):hover, .seg button:not(.on):hover { background: color-mix(in srgb, var(--card-2) 70%, var(--card)); }
+  }
 </style>
 </head>
 <body>
@@ -493,15 +578,16 @@
 </div>
 
 <nav class="tabs" id="tabs">
+  <div class="brand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg>Financias MB</div>
   <button data-tab="resumo" aria-label="Resumo">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl">Resumo</span></button>
   <button data-tab="lista" aria-label="Lançamentos">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
-  <button class="add" id="addBtn" aria-label="Novo lançamento"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="tl">Lançamentos</span></button>
+  <button class="add" id="addBtn" aria-label="Novo lançamento"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="tl">Novo lançamento</span></button>
   <button data-tab="orcamento" aria-label="Orçamento">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg></button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg><span class="tl">Orçamento</span></button>
   <button data-tab="ajustes" aria-label="Ajustes">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tl">Ajustes</span></button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -929,6 +1015,8 @@ function checkRecs() {
 }
 
 /* ---------- Estado da interface ---------- */
+// Computador (tela larga): menu lateral, colunas e painéis no meio da tela. No celular nada muda.
+const DESK = matchMedia('(min-width: 900px)');
 const ui = {
   tab: 'resumo',
   month: todayStr().slice(0, 7),
@@ -986,11 +1074,15 @@ function render() {
   const [cy, cm] = ui.month.split('-').map(Number);
   $('#hright').innerHTML = showMonth ? `
     <div class="months">
+      <button class="mstep" data-step="-1" aria-label="Mês anterior">${svgIcon('left')}</button>
       <button class="cur" id="mCur" aria-label="Escolher mês"><span class="mtrack">${[-1, 0, 1].map(k => { const [y, m] = shiftMonth(ui.month, k).split('-').map(Number); return `<span>${MONTHS[m - 1]} <span class="y">${y}</span></span>`; }).join('')}</span></button>
+      <button class="mstep" data-step="1" aria-label="Próximo mês">${svgIcon('right')}</button>
     </div>` : '';
   if (showMonth) {
     monthDrag($('#mCur'));
+    $$('#hright .mstep').forEach(b => b.onclick = () => goMonth(+b.dataset.step));
   }
+  document.body.dataset.tab = ui.tab;
   const main = $('#main');
   // Esmaecer só ao trocar de aba; trocar de mês ou salvar troca o conteúdo direto, sem piscar
   const fade = render.lastTab !== ui.tab; render.lastTab = ui.tab;
@@ -1070,7 +1162,7 @@ const VIEWS = {
     const incTot = inc.reduce((a, r) => a + r.v, 0), incMax = inc.length ? inc[0].v : 0;
     const pend = db.txs.filter(t => t.pending).sort((a, b) => a.date.localeCompare(b.date));
     const backupDue = !gLinked() && db.txs.length >= 5 && (!db.settings.lastBackup || Date.now() - db.settings.lastBackup > 30 * 864e5);
-    return `
+    return `<div class="cols"><div class="col">
       <div class="card">
         <h2>Saldo do mês</h2>
         <div class="balance num ${s.bal < 0 ? 'out' : ''}">${money(s.bal)}</div>
@@ -1082,6 +1174,8 @@ const VIEWS = {
       ${pend.length ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">${pend.length === 1 ? '1 previsto para confirmar' : `${pend.length} previstos para confirmar`}<br><button class="act" id="goPend" data-m="${pend[0].date.slice(0, 7)}" style="color:var(--accent-ink)">Ver</button></div></div>` : ''}
       ${gLinked() && gs.needLogin ? `<div class="alerts"><div class="alert" style="--tone:var(--accent)">Login do Google expirou<br><button class="act" id="goLogin" style="color:var(--accent-ink)">Entrar</button></div></div>` : ''}
       ${backupDue ? `<div class="alerts"><div class="alert">Último backup há mais de 30 dias<br><button class="act" id="goBackup">Fazer agora</button></div></div>` : ''}
+      ${DESK.matches ? evoCard() : ''}
+      </div><div class="col">
       ${rows.length ? `<div class="card">
         <h2>Gastos por categoria</h2>
         <div class="bars" role="list">${rows.map(r => `
@@ -1095,7 +1189,8 @@ ${catBar(r, s, max)}`).join('')}</div>
             <div class="track"><div class="fill" style="width:${(r.v / incMax * 100).toFixed(1)}%;background:${colorVar(r.cat.color)}"></div></div>
           </button>`).join('')}</div>
       </div>` : ''}
-      ${evoCard()}`;
+      ${DESK.matches ? '' : evoCard()}
+      </div></div>`;
   },
 
   lista() {
@@ -1116,35 +1211,39 @@ ${catBar(r, s, max)}`).join('')}</div>
     const without = cats.filter(c => !(c.budget > 0));
     const totalB = withB.reduce((a, c) => a + c.budget, 0);
     const totalS = withB.reduce((a, c) => a + (byCat.get(c.id) || 0), 0);
-    return `
-      ${withB.length ? `
+    const limCard = withB.length ? `
         <div class="card">
           <h2>Limites</h2>
           <div class="big-num num">${money(totalS)} <span class="muted">de ${money(totalB)}</span></div>
           <div class="bud-track" style="margin-top:10px"><div class="bud-fill" style="width:${Math.min(100, totalS / totalB * 100).toFixed(1)}%;background:${totalS > totalB ? 'var(--crit)' : totalS >= totalB * .8 ? 'var(--warn)' : 'var(--accent)'}"></div></div>
           <div class="bud-list">${withB.map(c => budRow(c, byCat.get(c.id) || 0)).join('')}</div>
-        </div>` : ''}
+        </div>` : '';
+    const cardCard = `
       <div class="card" id="cardCard">
         <div class="card-h"><h2>Cartões</h2><button class="add-ico" id="newCard" aria-label="Novo cartão">${svgIcon('add')}</button></div>
         ${db.cards.length ? db.cards.map(cardRow).join('') : `<p class="small muted" style="margin:0 0 4px">Nenhum cartão ainda</p>`}
-      </div>
-      ${without.length ? `<div class="card"><h2>Sem limite</h2>${without.map(c => `
+      </div>`;
+    const freeCard = without.length ? `<div class="card"><h2>Sem limite</h2>${without.map(c => `
         <button class="row" data-bud="${c.id}">
           ${catIco(c)}
           <span class="mid">${esc(c.name)}<div class="small muted num">${money(byCat.get(c.id) || 0)} neste mês</div></span>
           <span class="link">Definir</span>
-        </button>`).join('')}</div>` : ''}
+        </button>`).join('')}</div>` : '';
+    const goalCard = `
       <div class="card" id="goalCard">
         <div class="card-h"><h2>Metas</h2><button class="add-ico" id="newGoal" aria-label="Nova meta">${svgIcon('add')}</button></div>
         ${db.goals.length ? db.goals.map(goalRow).join('') : `<p class="small muted" style="margin:0 0 4px">Nenhuma meta ainda</p>`}
       </div>`;
+    // Computador: limites à esquerda, cartões e metas à direita
+    return DESK.matches ? `<div class="cols"><div class="col">${limCard}${freeCard}</div><div class="col">${cardCard}${goalCard}</div></div>`
+      : limCard + cardCard + freeCard + goalCard;
   },
 
   ajustes() {
     const cats = db.cats.filter(c => c.type === ui.catType && catOn(c));
     const lb = db.settings.lastBackup;
     const addBtn = attr => `<button class="add-ico" ${attr} aria-label="Nova">${svgIcon('add')}</button>`;
-    return `
+    return `<div class="cols"><div class="col">
       <div class="card" id="acctCard">
         <h2>Conta</h2>
         ${gLinked() ? `
@@ -1171,6 +1270,7 @@ ${catBar(r, s, max)}`).join('')}</div>
         </div>
         <button class="link-btn" id="togCats">Ativar e desativar</button>
       </div>
+      </div><div class="col">
       <div class="card">
         <h2>Aparência</h2>
         <div class="seg ico-seg" id="themeSeg">
@@ -1192,7 +1292,8 @@ ${catBar(r, s, max)}`).join('')}</div>
       </div>
       <button class="link-btn" id="tourBtn">Ver tutorial</button>
       <button class="wipe-link" id="wipeBtn">Apagar todos os dados</button>
-      <p class="muted small" style="text-align:center">Financias MB · versão 1</p>`;
+      <p class="muted small" style="text-align:center">Financias MB · versão 1</p>
+      </div></div>`;
   },
 };
 
@@ -1286,6 +1387,8 @@ function bindSwipe(row, onDelete = deleteTx) {
   del.onclick = go;
   fg.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // Computador com mouse: a lixeira aparece ao passar o mouse, sem arrastar
+    if (e.pointerType === 'mouse' && DESK.matches) return;
     closeSwipe(row);
     x0 = e.clientX; y0 = e.clientY; base = swOpen === row ? -SW_OPEN : 0; dx = base; mode = ''; pid = e.pointerId;
     fg.classList.remove('anim');
@@ -1514,7 +1617,7 @@ let sheetStack = 0;
 function openSheet(html, mount, onClose) {
   const ov = document.createElement('div');
   ov.className = 'overlay';
-  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div>${html}</div>`;
+  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div><button class="sx" data-close aria-label="Fechar">${svgIcon('x')}</button>${html}</div>`;
   document.body.appendChild(ov);
   sheetStack++;
   paintStatusBar();
@@ -1527,6 +1630,7 @@ function openSheet(html, mount, onClose) {
     if (closed) return;
     closed = true;
     if (onClose) onClose();
+    if (sheet.contains(document.activeElement)) document.activeElement.blur();
     ov.classList.add('closing');
     ov.classList.remove('show');
     setTimeout(() => ov.remove(), 470);
@@ -1536,7 +1640,10 @@ function openSheet(html, mount, onClose) {
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
   $$('[data-close]', sheet).forEach(b => b.onclick = close);
   dragToClose(sheet, close);
+  ov._close = close;
   if (mount) mount(sheet, close);
+  // Computador: foco no primeiro campo do painel
+  if (DESK.matches) setTimeout(() => { const f = $('.amount-box input, input[type=text]', sheet); if (f && !closed && !sheet.contains(document.activeElement)) f.focus(); }, 60);
   return close;
 }
 
@@ -2430,10 +2537,10 @@ const TOUR_KEY = 'fin:tour';
 // el: onde apontar (o primeiro que existir); u: junta vários elementos num destaque só; card: destaca o cartão inteiro
 const TOUR = [
   { t: 'Bem-vindo', p: 'Um tour rápido pelo app. Leva menos de um minuto.' },
-  { tab: 'resumo', el: ['#addBtn'], t: 'Lançar', p: 'Toque no + para lançar um gasto ou receita. Puxe o painel para baixo para fechar; o rascunho fica guardado.' },
-  { tab: 'resumo', el: ['#mCur'], t: 'Trocar o mês', p: 'Toque para escolher o mês, ou arraste para os lados.' },
+  { tab: 'resumo', el: ['#addBtn'], t: 'Lançar', pd: 'Clique em Novo lançamento (ou aperte N) para lançar um gasto ou receita. Esc fecha o painel; o rascunho fica guardado.', p: 'Toque no + para lançar um gasto ou receita. Puxe o painel para baixo para fechar; o rascunho fica guardado.' },
+  { tab: 'resumo', el: ['#mCur'], t: 'Trocar o mês', pd: 'Use as setas (ou ← e → do teclado). Clique no mês para escolher na grade.', p: 'Toque para escolher o mês, ou arraste para os lados.' },
   { tab: 'resumo', el: ['#main .bars', '#main .card'], card: true, t: 'Resumo', p: 'Saldo e gastos do mês. Toque numa categoria para ver os lançamentos; na Evolução, toque num mês.' },
-  { tab: 'lista', el: ['#results .sw', '.search'], t: 'Lançamentos', p: 'Arraste um lançamento para a esquerda e toque na lixeira para excluir. Dá para desfazer.' },
+  { tab: 'lista', el: ['#results .sw', '.search'], t: 'Lançamentos', pd: 'Passe o mouse num lançamento e clique na lixeira para excluir. Dá para desfazer.', p: 'Arraste um lançamento para a esquerda e toque na lixeira para excluir. Dá para desfazer.' },
   { tab: 'orcamento', el: ['#main [data-bud]', '#main .card'], t: 'Orçamento', p: 'Toque numa categoria para definir um limite. Vale todo mês, com aviso aos 80% e ao passar.' },
   { tab: 'orcamento', el: ['#cardCard'], t: 'Cartões', p: 'Cadastre só nome, limite, fechamento e vencimento. A compra conta no mês em que foi feita; parcelas caem nas faturas seguintes.' },
   { tab: 'orcamento', el: ['#goalCard'], t: 'Metas', p: 'Cada valor guardado entra como gasto do dia. O app mostra quanto guardar por mês.' },
@@ -2496,7 +2603,7 @@ function openTour() {
     tm = setTimeout(() => {
       if (s.tab && ui.tab !== s.tab) { ui.tab = s.tab; render(); toTop(); }
       $('h3', tip).textContent = s.t;
-      $('p', tip).textContent = s.p;
+      $('p', tip).textContent = DESK.matches && s.pd ? s.pd : s.p;
       $('.tn', tip).textContent = `${i + 1} de ${n}`;
       $('.next', tip).textContent = i === n - 1 ? 'Concluir' : i ? 'Próximo' : 'Começar';
       $('.skip', tip).style.display = i === n - 1 ? 'none' : '';
@@ -2530,6 +2637,26 @@ $$('#tabs [data-tab]').forEach(b => b.onclick = () => {
   ui.tab = b.dataset.tab; render(); toTop();
 });
 $('#addBtn').onclick = () => openTxSheet(null);
+DESK.addEventListener('change', () => render());
+
+// Computador: Esc fecha o painel de cima; N abre um lançamento; ← e → trocam o mês
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || $('.tour')) return;
+  if (e.key === 'Escape') {
+    const ovs = $$('.overlay.show');
+    if (ovs.length && ovs[ovs.length - 1]._close) { e.preventDefault(); ovs[ovs.length - 1]._close(); }
+    return;
+  }
+  const typing = e.target.closest && e.target.closest('input, select, textarea, [contenteditable]');
+  if (typing || sheetStack) return;
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openTxSheet(null); }
+  else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && $('#mCur')) { e.preventDefault(); goMonth(e.key === 'ArrowLeft' ? -1 : 1); }
+});
+// Computador: clicar num campo de data invisível abre o calendário (no iPhone isso já acontece sozinho)
+if (matchMedia('(pointer: fine)').matches) document.addEventListener('click', e => {
+  const i = e.target.closest && e.target.closest('input[type=date], input[type=month]');
+  if (i && i.showPicker) try { i.showPicker(); } catch (err) {}
+});
 paintStatusBar();
 
 // Atalho: ?novo=1 abre o lançamento direto (útil para o app Atalhos do iPhone)
